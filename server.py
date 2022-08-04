@@ -118,7 +118,7 @@ PUMP_PIN = 27
 PUMP_FREQ = 320
 
 FLOW_PIN = 17
-FLOW_PERIOD = 0.1
+FLOW_PERIOD = 0.05
 FLOW_TIMEOUT = 1
 
 TILT_UP = 400000
@@ -142,6 +142,11 @@ ECHO_PIN = 24
 trigger_start = 0
 cup = True
 
+flow_ticks = [0]*5
+flow_level = [0]*len(flow_ticks)
+flow_index = 0
+flow_prev = pi.get_current_tick()
+
 dirty = False
 
 def echo(pin, level, tick):
@@ -158,8 +163,30 @@ def echo(pin, level, tick):
 
 
 def flow(pin, level, tick):
-    global flow_ticks
-    flow_ticks += 1
+    global flow_index
+    global flow_prev
+
+    if flow_level[flow_index] < 2:
+        flow_ticks[flow_index] = pigpio.tickDiff(flow_prev, tick)
+    else:
+        flow_ticks[flow_index] += pigpio.tickDiff(flow_prev, tick)
+
+    flow_level[flow_index] = level
+    flow_prev = tick
+
+    if level < 2:
+        flow_index = (flow_index + 1) % len(flow_ticks)
+
+
+def get_flow():
+    num = 0
+    for tick in flow_ticks:
+        num += tick
+    num /= len(flow_ticks)
+
+    print(f'flow times: {num}')
+
+    return num < 200000
 
 ##########################################
 
@@ -409,7 +436,6 @@ def signal_handler(sig, frame):
     else:
         pi.wave_tx_stop()
         pi.write(PUMP_PIN, 0)
-        
         pi.write(ENABLE_PIN, 1)
 
         pi.write(VALVE_PIN, 1)
@@ -614,18 +640,27 @@ async def pour_drink(drink, outlet):
             255, 1, flow_pulse & 255, flow_pulse >> 8
         ])
 
-        while True:
+        while pi.wave_tx_busy():
             if await check_cancel(): return
-
-            if not pi.wave_tx_busy():
-                break
-            
             await asyncio.sleep(FLOW_PERIOD)
+
+        if not get_flow():
+            print("ingredient empty")
+            config_lock.acquire()
+            ingredients[ingredient]["empty"] = True
+            save_ingredients()
+            config_lock.release()
+            state_lock.acquire()
+            await broadcast_config()
+            state_lock.release()
+            break
 
         while tilt_curr != TILT_UP:
             tilt_curr = max(tilt_curr - (TILT_UP_SPEED * TILT_PERIOD), TILT_UP)
             pi.hardware_PWM(TILT_PIN, 333, int(tilt_curr))
             await asyncio.sleep(TILT_PERIOD)
+
+        print("tilt up done", flush=True)
 
         pi.wave_chain([
             255, 0, 
