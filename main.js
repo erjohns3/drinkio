@@ -642,15 +642,6 @@ function setPage(page) {
     pages[page].scrollIntoView({ behavior: "smooth" });
 }
 
-function hue2rgb(p, q, t) {
-    if (t < 0) t += 1;
-    if (t > 1) t -= 1;
-    if (t < 1 / 6) return p + (q - p) * 6 * t;
-    if (t < 1 / 2) return q;
-    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-    return p;
-}
-
 
 class ThemeButton extends HTMLElement {
     constructor(theme) {
@@ -702,13 +693,6 @@ var ingredients = {};
 
 var pages = {};
 var lists = {};
-
-const flareCount = 80;
-const flareSize = 1.5;
-const flareSpeed = 0.2;
-
-const buffer = new ArrayBuffer(flareCount * 28);
-const dv = new DataView(buffer);
 
 /////////////////////////////////////////
 
@@ -786,11 +770,11 @@ const themes = {
             "--color-b": "hsl(200, 100%, 30%)",
             "--color-c": "hsl(290, 100%, 30%)",
         },
-        webgl: [
-            [0, 102, 85],
-            [0, 34, 102],
-            [51, 0, 102],
-            [102, 0, 68],
+        flares:[
+            'hsl(170, 100%, 20%)',
+            'hsl(220, 100%, 20%)',
+            'hsl(270, 100%, 20%)',
+            'hsl(320, 100%, 20%)'
         ]
     },
     /*
@@ -841,13 +825,7 @@ const themes = {
             "--color-a": "hsl(270, 100%, 40%)",
             "--color-b": "hsl(320, 100%, 30%)",
             "--color-c": "hsl(0, 100%, 30%)",
-        },
-        webgl: [
-            [51, 0, 102],
-            [102, 0, 75],
-            [102, 9, 0],
-            [102, 85, 0],
-        ]
+        }
     },
     */
     fog: {
@@ -860,11 +838,11 @@ const themes = {
             "--color-b": "hsl(0, 0%, 30%)",
             "--color-c": "hsl(0, 0%, 40%)",
         },
-        webgl: [
-            [102, 102, 102],
-            [77, 77, 77],
-            [51, 51, 51],
-            [26, 26, 26],
+        flares:[
+            'hsl(0, 0%, 40%)',
+            'hsl(0, 0%, 30%)',
+            'hsl(0, 0%, 20%)',
+            'hsl(0, 0%, 10%)'
         ]
     },
 };
@@ -878,6 +856,16 @@ for (let x in themes) {
     themeList.append(themeButtons[x]);
 }
 
+var background = document.getElementById("background");
+var flareSize = window.innerWidth * 0.8;
+var flares = background.getElementsByClassName("flare");
+for(let i=0; i<flares.length; i++){
+    flares[i].style.width = flareSize+"px";
+    flares[i].style.height = flareSize+"px";
+    flares[i].style.top = (-flareSize*2.5 + Math.random()*window.innerHeight)+"px";
+    flares[i].style.left = (-flareSize*0.5 + Math.random()*window.innerWidth)+"px";
+}
+
 function setTheme(x, store) {
     for (let i in themeButtons) {
         themeButtons[i].classList.remove('active');
@@ -888,21 +876,13 @@ function setTheme(x, store) {
         document.documentElement.style.setProperty(prop, themes[x].css[prop]);
     }
 
-    for (let i = 0; i < flareCount; i++) {
-        //let num = Math.floor(Math.random() * themes[x].webgl.length);
-        let num = i % themes[x].webgl.length;
-        dv.setFloat32(28 * i + 16, themes[x].webgl[num][0] / 255, true);
-        dv.setFloat32(28 * i + 20, themes[x].webgl[num][1] / 255, true);
-        dv.setFloat32(28 * i + 24, themes[x].webgl[num][2] / 255, true);
+    for(let i=0; i<flares.length; i++){
+        flares[i].style.setProperty("box-shadow", "0 "+flareSize*2+"px "+flareSize*0.5+"px " + themes[x].flares[Math.floor(Math.random()*themes[x].flares.length)]);
     }
-
-    gl.bufferData(gl.ARRAY_BUFFER, buffer, gl.STATIC_DRAW);
 
     if (store) {
         localStorage.setItem('theme', x);
     }
-
-
 }
 
 var theme = localStorage.getItem('theme');
@@ -910,7 +890,7 @@ if (theme == null) {
     theme = "vapor";
     localStorage.setItem('theme', theme);
 }
-//setColorPalette(colorPalette, false);
+setTheme(theme, false);
 
 ////////////////////////////////////////////////////////////////
 
@@ -1002,149 +982,3 @@ const bigVH = document.getElementById('ruler').clientHeight * 0.02;
 document.documentElement.style.setProperty('--vh', (windowHeight * 0.01) + "px");
 
 socketInit();
-
-///////////////////////////////////////////////////////////////////////
-
-const drawParticlesVS = `#version 300 es
-    in vec2 position;
-    in vec2 velocity;
-    in vec4 color;
-
-    uniform float ratio;
-    uniform float pointSize;
-    uniform vec2 dimensions;
-    uniform float time;
-    uniform vec2 bounds;
-
-    out vec2 v_center;
-    out vec4 v_color;
-
-    void main() {
-        vec2 farPosition = position + velocity*time + bounds*0.5;
-        // float num = mod(mod(farPosition.x / bounds.x, 2.0) + 2.0, 2.0);
-        // if(num > 1.0){
-        //     farPosition.x = -farPosition.x;
-        // }
-        // num = mod(mod(farPosition.y / bounds.y, 2.0) + 2.0, 2.0);
-        // if(num > 1.0){
-        //     farPosition.y = -farPosition.y;
-        // }
-
-        vec2 modPosition = mod(mod(farPosition, bounds) + bounds, bounds) - bounds*0.5;
-
-        gl_Position = vec4(modPosition.x, modPosition.y*ratio, 1, 1);
-        gl_PointSize = pointSize;
-        
-        v_center = vec2((gl_Position.x + 1.0)*dimensions.x, (gl_Position.y + 1.0)*dimensions.y);
-        v_color = color;
-    }
-    `;
-
-const drawParticlesFS = `#version 300 es
-    precision highp float;
-    out vec4 outColor;
-
-    uniform float deviation2;
-
-    in vec2 v_center;
-    in vec4 v_color;
-
-    void main() {
-        float amplitude = 0.4;
-        vec2 diff = gl_FragCoord.xy - v_center;
-        float length2 = (diff.x*diff.x) + (diff.y*diff.y);
-        float intensity = amplitude * pow(2.71828, -0.5*(length2 / deviation2));
-
-        outColor = vec4(v_color.rgb, intensity);
-        //outColor = vec4(v_color.rgb, 0.4);
-    }
-    `;
-
-// Get A WebGL context
-/** @type {HTMLCanvasElement} */
-const canvas = document.querySelector("#canvas");
-const gl = canvas.getContext("webgl2");
-
-gl.canvas.width = windowWidth;
-gl.canvas.height = windowHeight;
-
-const ratioWH = gl.canvas.width / gl.canvas.height;
-const ratioHW = 1 / ratioWH;
-
-const flareProgram = gl.createProgram();
-
-const vshader = gl.createShader(gl.VERTEX_SHADER);
-const fshader = gl.createShader(gl.FRAGMENT_SHADER);
-gl.shaderSource(vshader, drawParticlesVS);
-gl.shaderSource(fshader, drawParticlesFS);
-gl.compileShader(vshader);
-gl.compileShader(fshader);
-gl.attachShader(flareProgram, vshader);
-gl.attachShader(flareProgram, fshader);
-gl.linkProgram(flareProgram);
-
-const positionLoc = gl.getAttribLocation(flareProgram, 'position');
-const velocityLoc = gl.getAttribLocation(flareProgram, 'velocity');
-const colorLoc = gl.getAttribLocation(flareProgram, 'color');
-
-const ratioLoc = gl.getUniformLocation(flareProgram, 'ratio');
-const timeLoc = gl.getUniformLocation(flareProgram, 'time');
-const boundsLoc = gl.getUniformLocation(flareProgram, 'bounds');
-const deviationLoc = gl.getUniformLocation(flareProgram, 'deviation2');
-const pointLoc = gl.getUniformLocation(flareProgram, 'pointSize');
-const dimensionsLoc = gl.getUniformLocation(flareProgram, 'dimensions');
-
-const flareVertexArray = gl.createVertexArray();
-gl.bindVertexArray(flareVertexArray);
-
-const vbo = gl.createBuffer();
-gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-
-for (let i = 0; i < flareCount; i++) {
-    let x = (Math.random() * 2 - 1) * (1 + flareSize);
-    let y = (Math.random() * 2 - 1) * (ratioHW + flareSize);
-    dv.setFloat32(28 * i, x, true);
-    dv.setFloat32(28 * i + 4, y, true);
-
-    let num = Math.random() * Math.PI * 2;
-    dv.setFloat32(28 * i + 8, Math.cos(num) * flareSpeed, true);
-    dv.setFloat32(28 * i + 12, Math.sin(num) * flareSpeed, true);
-}
-
-setTheme(theme, false);
-
-gl.vertexAttribPointer(positionLoc, 2, gl.FLOAT, false, 28, 0);
-gl.enableVertexAttribArray(positionLoc);
-
-gl.vertexAttribPointer(velocityLoc, 2, gl.FLOAT, false, 28, 8);
-gl.enableVertexAttribArray(velocityLoc);
-
-gl.vertexAttribPointer(colorLoc, 3, gl.FLOAT, false, 28, 16);
-gl.enableVertexAttribArray(colorLoc);
-
-
-
-gl.enable(gl.BLEND);
-gl.blendFunc(gl.SRC_ALPHA_SATURATE, gl.ONE);
-
-gl.useProgram(flareProgram);
-gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
-
-gl.uniform2f(boundsLoc, 2 + 2 * flareSize, 2 * ratioHW + 2 * flareSize);
-gl.uniform1f(ratioLoc, ratioWH);
-gl.uniform1f(pointLoc, flareSize * gl.canvas.width);
-gl.uniform1f(deviationLoc, Math.pow(flareSize * gl.canvas.width * 0.185, 2));
-gl.uniform2f(dimensionsLoc, gl.canvas.width * 0.5, gl.canvas.height * 0.5);
-
-
-
-function render(time) {
-
-    gl.clear(gl.COLOR_BUFFER_BIT);
-
-    gl.uniform1f(timeLoc, time * 0.001);
-    gl.drawArrays(gl.POINTS, 0, flareCount);
-
-    requestAnimationFrame(render);
-}
-requestAnimationFrame(render);

@@ -145,7 +145,7 @@ cup = True
 flow_ticks = [0]*5
 flow_level = [0]*len(flow_ticks)
 flow_index = 0
-flow_prev = pi.get_current_tick()
+flow_prev = 0
 
 dirty = False
 
@@ -163,8 +163,7 @@ def echo(pin, level, tick):
 
 
 def flow(pin, level, tick):
-    global flow_index
-    global flow_prev
+    global flow_index, flow_prev
 
     if flow_level[flow_index] < 2:
         flow_ticks[flow_index] = pigpio.tickDiff(flow_prev, tick)
@@ -377,12 +376,13 @@ def speak(text):
 
 
 def setup_pigpio():
-    global pi
-    global pump_pulse
+    global pi, pump_pulse
 
     pi = pigpio.pi()
     if not pi.connected:
         exit()
+
+    pi.wave_tx_stop()
 
     pulse_len = int(1000000/PUMP_FREQ/2)
     pi.wave_add_generic([
@@ -639,6 +639,8 @@ async def pour_drink(drink, outlet):
             pump_pulse,
             255, 1, flow_pulse & 255, flow_pulse >> 8
         ])
+
+
 
         while pi.wave_tx_busy():
             if await check_cancel(): return
