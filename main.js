@@ -1003,8 +1003,6 @@ document.documentElement.style.setProperty('--vh', (windowHeight * 0.01) + "px")
 
 socketInit();
 
-console.log(3.5 % 2.0);
-
 ///////////////////////////////////////////////////////////////////////
 
 const drawParticlesVS = `#version 300 es
