@@ -1,60 +1,4 @@
 {
-  "0.5751928673056361": {
-    "name": "Eric",
-    "weight": 165.0,
-    "sex": "male",
-    "drinks": [],
-    "admin": true
-  },
-  "0.29923997535083036": {
-    "name": "Eric",
-    "weight": 165.0,
-    "sex": "male",
-    "drinks": [],
-    "admin": true
-  },
-  "0.7263974457263085": {
-    "name": "Andrew",
-    "weight": 0.0,
-    "sex": "male",
-    "drinks": [],
-    "admin": true
-  },
-  "0.7201843472197305": {
-    "name": "",
-    "weight": 0.0,
-    "sex": "male",
-    "drinks": [],
-    "admin": false
-  },
-  "0.20363221061533543": {
-    "name": "",
-    "weight": 0,
-    "sex": "",
-    "drinks": [],
-    "admin": false
-  },
-  "0.280730567631293": {
-    "name": "",
-    "weight": 0,
-    "sex": "",
-    "drinks": [],
-    "admin": false
-  },
-  "0.4840548835362235": {
-    "name": "",
-    "weight": 0,
-    "sex": "",
-    "drinks": [],
-    "admin": false
-  },
-  "0.14293726810718077": {
-    "name": "",
-    "weight": 0,
-    "sex": "",
-    "drinks": [],
-    "admin": false
-  },
   "1f995db9-a36f-d9f7-a6ba-b9fd8d3d8a46": {
     "name": "Eric",
     "weight": 0.0,
@@ -90,21 +34,21 @@
     "drinks": [],
     "admin": false
   },
-  "0.7404397793281727": {
+  "ebc390f5-6364-baf-fbc4-16ed3a7b981": {
+    "name": "Eric",
+    "weight": 165.0,
+    "sex": "male",
+    "drinks": [],
+    "admin": true
+  },
+  "117dd73-67c4-3cbd-9539-259c98ea9933": {
     "name": "",
     "weight": 0,
     "sex": "",
     "drinks": [],
     "admin": false
   },
-  "ebc390f5-6364-baf-fbc4-16ed3a7b981": {
-    "name": "Eric",
-    "weight": 0.0,
-    "sex": "",
-    "drinks": [],
-    "admin": false
-  },
-  "117dd73-67c4-3cbd-9539-259c98ea9933": {
+  "f2624667-4f41-23e3-9299-db35de1bad2": {
     "name": "",
     "weight": 0,
     "sex": "",
