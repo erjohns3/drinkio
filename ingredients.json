@@ -6,7 +6,7 @@
   },
   "grenadine syrup": {
     "port": 7,
-    "empty": true,
+    "empty": false,
     "abv": 0
   },
   "tequila": {
@@ -41,7 +41,7 @@
   },
   "gingerale": {
     "port": 15,
-    "empty": true,
+    "empty": false,
     "abv": 0.0
   },
   "coke": {

@@ -178,6 +178,11 @@ function socketInit() {
             userNameInput.value = msg.user.name;
             userWeightInput.value = msg.user.weight;
 
+            if(msg.user.admin && !admin){
+                admin = true;
+                userAdmin.style.visibility = 'visible';
+            }
+
             if (msg.user.name != "") {
                 drinkElems['Custom Drink'].nameElem.textContent = msg.user.name + "'s Drink";
             } else {
@@ -553,6 +558,7 @@ class IngredientItem extends HTMLElement {
 
         this.nameElem = this.querySelector(".ingredient-name");
         this.nameElem.textContent = this.name;
+        this.nameElem.onclick = this.toggleEmpty.bind(this);
 
         this.plus = this.querySelector(".ingredient-plus");
         this.minus = this.querySelector(".ingredient-minus");
@@ -594,6 +600,18 @@ class IngredientItem extends HTMLElement {
         // this.buttonInterval = null;
     }
 
+    toggleEmpty(){
+        if(userAdmin){
+            var msg = {
+                uuid: uuid,
+                type: "ingredient",
+                ingredient: this.name,
+                empty: !this.empty
+            };
+            socket.send(JSON.stringify(msg));
+        }
+    }
+
     updateEmpty() {
         if (ingredients[this.name].empty && !this.empty) {
             this.classList.add("drink-empty");
@@ -605,11 +623,11 @@ class IngredientItem extends HTMLElement {
     }
 
     ingredientPlus() {
-        this.ingredientChange(Math.min(this.volume + 0.1, 8));
+        this.ingredientChange(Math.min(this.volume + 0.3, 12));
     }
 
     ingredientMinus() {
-        this.ingredientChange(Math.max(this.volume - 0.1, 0));
+        this.ingredientChange(Math.max(this.volume - 0.3, 0));
     }
 
     ingredientChange(volume) {
@@ -752,6 +770,9 @@ var userFemaleButton = document.getElementById("user-female-button");
 
 var userDrinks = document.getElementById("user-drinks-value");
 var userBAC = document.getElementById("user-bac-value");
+
+var admin = false;
+var userAdmin = document.getElementById("user-admin");
 
 userMaleButton.onclick = function () {
     userSex = "male";

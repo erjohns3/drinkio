@@ -301,9 +301,9 @@ drink-detail {
 
 #user-drinks-value {
     position: absolute;
-    right: 10%;
+    left: 45%;
     top: 48%;
-    width: 45%;
+    width: 15%;
     background-color: hsl(0deg 0% 100% / 0%);
     font-size: 2.5vh;
 }
@@ -319,11 +319,23 @@ drink-detail {
 
 #user-bac-value {
     position: absolute;
-    right: 10%;
+    left: 45%;
     top: 54%;
-    width: 45%;
+    width: 15%;
     background-color: hsl(0deg 0% 100% / 0%);
     font-size: 2.5vh;
+}
+
+#user-admin {
+    visibility: hidden;
+    position: absolute;
+    right: 10%;
+    top: 50%;
+    width: 25%;
+    background-color: var(--color-b);
+    font-size: 3.5vh;
+    border-radius: 1vh;
+    text-align: center;
 }
 
 #user-update {
@@ -416,11 +428,15 @@ ingredient-item {
 .ingredient-name {
     position: absolute;
     width: 40%;
-    height: 3vh;
-    top: 3.5vh;
+    height: 5vh;
+    top: 2.5vh;
     left: 5%;
-    line-height: 100%;
+    line-height: 2;
     font-size: 2.5vh;
+}
+
+.ingredient-name:active{
+    transform: scale(0.97);
 }
 
 .ingredient-volume {

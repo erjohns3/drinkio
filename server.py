@@ -116,7 +116,6 @@ TILT_PIN = 13
 ENABLE_PIN = 22
 PUMP_PIN = 27
 PUMP_FREQ = 320
-PUMP_CAL = 1043.17710018 / PUMP_FREQ
 
 FLOW_PIN = 17
 FLOW_PERIOD = 0.05
@@ -148,6 +147,9 @@ flow_prev = 0
 flow_ticks = 0
 
 dirty = False
+
+save_ingredients = False
+save_users = False
 
 def echo(pin, level, tick):
     global trigger_start
@@ -200,8 +202,7 @@ def flow_rise(pin, level, tick):
 light_task = False
 
 async def set_state(new_state):
-    global state
-    global light_task
+    global state, light_task, save_ingredients, save_users
 
     print("state: " + str(new_state))
     old_state = state
@@ -214,6 +215,16 @@ async def set_state(new_state):
     light_task = asyncio.create_task(light())
 
     asyncio.create_task(buzzer(old_state, new_state))
+
+    if state == State.UNWATCHED or state == State.STANDBY or state == State.QUEUED:
+        if save_users:
+            save_users = False
+            save_users_file()
+        if save_ingredients:
+            save_ingredients = False
+            save_ingredients_file()
+            
+
 
     #video(old_state, new_state)
 
@@ -495,13 +506,13 @@ def sort_ingredients():
         ingredients_sorted[k] = v.copy()
     ingredients = ingredients_sorted
 
-def save_ingredients():
+def save_ingredients_file():
     print("----save ingredients start----", flush=True)
     with open(path.join(drink_io_folder, 'ingredients.json'), 'w') as f:
         json.dump(ingredients, f, indent=2)
         print("----save ingredients done----", flush=True)
 
-def save_users():
+def save_users_file():
     print("----save user start----", flush=True)
     with open(path.join(drink_io_folder, 'users.json'), 'w') as f:
         json.dump(users, f, indent=2)
@@ -526,7 +537,7 @@ class MyWatchdogMonitor(FileSystemEventHandler):
 
 load_config()
 sort_ingredients()
-save_ingredients()
+save_ingredients_file()
 
 cancel_lock = threading.Lock()
 cancel_pour = False
@@ -562,7 +573,7 @@ async def check_cancel():
     return False
 
 async def pour_drink(drink, outlet):
-    global pan_curr, tilt_curr, progress, ingredients, dirty, flow_ticks
+    global pan_curr, tilt_curr, progress, ingredients, dirty, flow_ticks, save_ingredients
 
     if pi is None:
         print("pour_drink() skipped for testing", flush=True)
@@ -646,13 +657,13 @@ async def pour_drink(drink, outlet):
 
         if flow_ticks < flow_min:
             print("ingredient empty")
-            # config_lock.acquire()
-            # ingredients[ingredient]["empty"] = True
-            # save_ingredients()
-            # config_lock.release()
-            # state_lock.acquire()
-            # await broadcast_config()
-            # state_lock.release()
+            config_lock.acquire()
+            ingredients[ingredient]["empty"] = True
+            save_ingredients = True
+            config_lock.release()
+            state_lock.acquire()
+            await broadcast_config()
+            state_lock.release()
 
         while tilt_curr != TILT_UP:
             tilt_curr = max(tilt_curr - (TILT_UP_SPEED * TILT_PERIOD), TILT_UP)
@@ -859,7 +870,8 @@ async def send_user(socket, uuid):
             'weight': user['weight'],
             'sex': user['sex'],
             'drinks': drinks,
-            'bac': bac
+            'bac': bac,
+            'admin': user['admin']
         }
     }
     dump = json.dumps(message)
@@ -883,22 +895,16 @@ async def unwatched():
 #################################################
 
 async def init(websocket, path):
-    global state
-    global queue
-    global ready_timer
-    global cancel_pour
-    global progress
-    global ingredients
-    global watchers
+    global state, queue, ready_timer, cancel_pour, progress, ingredients, watchers, save_ingredients, save_users
 
     state_lock.acquire()
-    if len(connection_list) == 0:
-        print("first user on")
+    # if len(connection_list) == 0:
+    #     print("first user on")
     
     connection_list.append({'socket': websocket, 'uuid': False, 'watching': True})
-    print("init - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
+    # print("init - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
     watchers += 1
-    print("watchers: " + str(watchers))
+    # print("watchers: " + str(watchers))
     if watchers == 1:
         await watched()
     state_lock.release()
@@ -923,11 +929,11 @@ async def init(websocket, path):
             i=0
             while i < len(connection_list):
                 if connection_list[i]['socket'] == websocket:
-                    if len(connection_list) == 1:
-                        print("last user off")
+                    # if len(connection_list) == 1:
+                    #     print("last user off")
                     if connection_list[i]['watching'] == True:
                         watchers -= 1
-                        print("watchers: " + str(watchers))
+                        # print("watchers: " + str(watchers))
                         if watchers == 0:
                             await unwatched()
                     connection_list.pop(i)
@@ -935,19 +941,19 @@ async def init(websocket, path):
                 i += 1
             state_lock.release()
             break
-        print("socket recv - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
+        # print("socket recv - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
         msg = json.loads(msg_string)
-        print(msg, flush=True)
+        # print(msg, flush=True)
         state_lock.acquire()
         if 'type' in msg and 'uuid' in msg:
             if msg['type'] == "query":
                 for connection in connection_list:
                     if connection['socket'] == websocket:
                         if msg['uuid'] in users:
-                            print("existing user: " + users[msg['uuid']]['name'])
+                            # print("existing user: " + users[msg['uuid']]['name'])
                             await send_user(websocket, msg['uuid'])
                         else:
-                            print("new user")
+                            # print("new user")
                             users[msg['uuid']] = {
                                 'name': "",
                                 'weight': 0,
@@ -964,120 +970,119 @@ async def init(websocket, path):
                     if connection['socket'] == websocket and connection['watching'] == False:
                         connection['watching'] = True
                         watchers += 1
-                        print("watchers: " + str(watchers))
+                        # print("watchers: " + str(watchers))
                         if watchers == 1:
                             await watched()
 
             elif msg['type'] == "hidden":
-                print("hidden")
+                # print("hidden")
                 for connection in connection_list:
                     if connection['socket'] == websocket and connection['watching'] == True:
                         connection['watching'] = False
                         watchers -= 1
-                        print("watchers: " + str(watchers))
+                        # print("watchers: " + str(watchers))
                         if watchers == 0:
                             await unwatched()
 
-            elif args.local and websocket.remote_address[0] != "192.168.86.1" and not users[msg['uuid']]['admin']:
-                print("non local, uer blocked from commands", flush=True)
+            if not args.local or websocket.remote_address[0] == "192.168.86.1" or users[msg['uuid']]['admin']:
 
-            elif msg['type'] == "user" and 'name' in msg and 'weight' in msg and 'sex' in msg:
+                if msg['type'] == "user" and 'name' in msg and 'weight' in msg and 'sex' in msg:
 
-                users[msg['uuid']]['name'] = msg['name']
-                try:
-                    weight = float(msg['weight'])
-                except:
-                    weight = 0
-                users[msg['uuid']]['weight'] = weight
-                users[msg['uuid']]['sex'] = msg['sex']
-                await send_user(websocket, msg['uuid'])
-                save_users()
+                    users[msg['uuid']]['name'] = msg['name']
+                    try:
+                        weight = float(msg['weight'])
+                    except:
+                        weight = 0
+                    users[msg['uuid']]['weight'] = weight
+                    users[msg['uuid']]['sex'] = msg['sex']
+                    await send_user(websocket, msg['uuid'])
+                    save_users = True
 
-            elif msg['type'] == "ingredient" and 'ingredient' in msg and 'empty' in msg:
-                if users[msg['uuid']]['admin']:
-                    print(msg['ingredient'] + " empty: "+msg['uuid'], flush=True)
-                    config_lock.acquire()
-                    ingredients[msg['ingredient']]["empty"] = msg['empty']
-                    save_ingredients()
-                    config_lock.release()
-                    await broadcast_config()                    
+                elif msg['type'] == "ingredient" and 'ingredient' in msg and 'empty' in msg:
+                    if users[msg['uuid']]['admin']:
+                        print(msg['ingredient'] + " empty: "+msg['uuid'], flush=True)
+                        config_lock.acquire()
+                        ingredients[msg['ingredient']]["empty"] = msg['empty']
+                        save_ingredients = True
+                        config_lock.release()
+                        await broadcast_config()                    
 
-            elif msg['type'] == "queue":
-                print("queue add", flush=True)
-                
-                if state == State.UNWATCHED or state == State.STANDBY:
-                    queue.append(msg['uuid'])
-                    await ready_start()
-                    await set_state(State.QUEUED)
-                elif state == State.QUEUED:
-                    add_queue = True
-                    for i in range(0, len(queue)):
-                        if queue[i] == msg['uuid']:
-                            add_queue = False
-                            break
-                    if add_queue:
+                elif msg['type'] == "queue":
+                    print("queue add", flush=True)
+                    
+                    if state == State.UNWATCHED or state == State.STANDBY:
                         queue.append(msg['uuid'])
-                        await broadcast_status()
-                else:
-                    add_queue = True
-                    for i in range(1, len(queue)):
-                        if queue[i] == msg['uuid']:
-                            add_queue = False
-                            break
-                    if add_queue:
-                        queue.append(msg['uuid'])
-                        await broadcast_status()
-
-            elif msg['type'] == "remove":
-                print("queue remove", flush=True)
-                for i in range(0, len(queue)):
-                    if queue[i] == msg['uuid']:
-                        if i > 0:
-                            queue.pop(i)
+                        await ready_start()
+                        await set_state(State.QUEUED)
+                    elif state == State.QUEUED:
+                        add_queue = True
+                        for i in range(0, len(queue)):
+                            if queue[i] == msg['uuid']:
+                                add_queue = False
+                                break
+                        if add_queue:
+                            queue.append(msg['uuid'])
                             await broadcast_status()
-                        elif state == State.QUEUED:
-                            ready_timer.cancel()
-                            await state_reset()
-                        break
+                    else:
+                        add_queue = True
+                        for i in range(1, len(queue)):
+                            if queue[i] == msg['uuid']:
+                                add_queue = False
+                                break
+                        if add_queue:
+                            queue.append(msg['uuid'])
+                            await broadcast_status()
 
-            elif msg['type'] == "pour" and 'name' in msg and 'ingredients' in msg and 'outlet' in msg:
-                
-                msg['outlet'] = 'basement'    
-
-                pour = False
-                if state == State.UNWATCHED or state == State.STANDBY:
-                    queue.append(msg['uuid'])
-                    pour = True
-                elif state == State.QUEUED:
+                elif msg['type'] == "remove":
+                    print("queue remove", flush=True)
                     for i in range(0, len(queue)):
                         if queue[i] == msg['uuid']:
-                            ready_timer.cancel()
-                            pour = True
+                            if i > 0:
+                                queue.pop(i)
+                                await broadcast_status()
+                            elif state == State.QUEUED:
+                                ready_timer.cancel()
+                                await state_reset()
                             break
-                if pour:
-                    full = True
-                    alcohol = 0
-                    config_lock.acquire()
-                    for ingredient in msg['ingredients']:
-                        alcohol += msg['ingredients'][ingredient] * ingredients[ingredient]['abv'] / 0.6
-                        if ingredients[ingredient]["empty"]:
-                            full = False
-                    config_lock.release()
-                    if full:
-                        tracking.DB.record_pour(msg['uuid'], msg['name'], msg['ingredients'])
-                        progress = 1
-                        await set_state(State.POURING)
-                        asyncio.create_task(pour_cycle(msg['name'], msg['ingredients'], msg['outlet']))
-                        add_drink(msg['uuid'], alcohol)
-                        await send_user(websocket, msg['uuid'])
 
-            elif msg['type'] == "cancel":
-                if state == State.POURING and queue[0] == msg['uuid']:
-                    cancel_lock.acquire()
-                    cancel_pour = True
-                    cancel_lock.release()
-                    queue[0] = "cancelled"
-                    await set_state(State.CANCELLING)
+                elif msg['type'] == "pour" and 'name' in msg and 'ingredients' in msg and 'outlet' in msg:
+                    
+                    msg['outlet'] = 'basement'    
+
+                    pour = False
+                    if state == State.UNWATCHED or state == State.STANDBY:
+                        queue.append(msg['uuid'])
+                        pour = True
+                    elif state == State.QUEUED:
+                        for i in range(0, len(queue)):
+                            if queue[i] == msg['uuid']:
+                                ready_timer.cancel()
+                                pour = True
+                                break
+                    if pour:
+                        full = True
+                        alcohol = 0
+                        config_lock.acquire()
+                        for ingredient in msg['ingredients']:
+                            alcohol += msg['ingredients'][ingredient] * ingredients[ingredient]['abv'] / 0.6
+                            if ingredients[ingredient]["empty"]:
+                                full = False
+                        config_lock.release()
+                        if full:
+                            tracking.DB.record_pour(msg['uuid'], msg['name'], msg['ingredients'])
+                            progress = 1
+                            await set_state(State.POURING)
+                            asyncio.create_task(pour_cycle(msg['name'], msg['ingredients'], msg['outlet']))
+                            add_drink(msg['uuid'], alcohol)
+                            await send_user(websocket, msg['uuid'])
+
+                elif msg['type'] == "cancel":
+                    if state == State.POURING and queue[0] == msg['uuid']:
+                        cancel_lock.acquire()
+                        cancel_pour = True
+                        cancel_lock.release()
+                        queue[0] = "cancelled"
+                        await set_state(State.CANCELLING)
 
         state_lock.release()
 
