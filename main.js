@@ -22,7 +22,7 @@ function visibility() {
 function socketInit() {
     console.log("socket init");
 
-    socket = new WebSocket("ws://makedrink.me:8765");
+    socket = new WebSocket("ws://" + location.hostname + ":8765");
 
     socket.onopen = function () {
         console.log("socket open");
@@ -223,7 +223,7 @@ class DrinkItem extends HTMLElement {
 
         this.onclick = function () {
             event.stopPropagation();
-            this.expandDetail(this.name);
+            this.expandDetail();
         };
     }
 
@@ -263,11 +263,6 @@ class DrinkItem extends HTMLElement {
     }
 
     expandDetail() {
-        if (detailElems[this.page].expanded) {
-            return;
-        }
-        detailElems[this.page].expanded = true;
-
         detailElems[this.page].name = this.name;
 
         detailElems[this.page].alcoholSlider.value = 1;
@@ -277,6 +272,11 @@ class DrinkItem extends HTMLElement {
 
         detailElems[this.page].nameElem.textContent = this.nameElem.textContent;
         detailElems[this.page].ingredientBoxElem.style.height = (3.5 * Object.keys(this.ingredients).length) + "vh";
+
+        if (detailElems[this.page].expanded) {
+            return;
+        }
+        detailElems[this.page].expanded = true;
 
         detailElems[this.page].bodyElem.classList.remove("shrunk");
 
@@ -301,12 +301,13 @@ class DrinkDetail extends HTMLElement {
         var templateDrinkDetail = document.getElementById("template-drink-detail").content;
         this.appendChild(templateDrinkDetail.cloneNode(true));
 
+        this.name = "";
         this.expanded = false;
         this.empty = false;
         this.same = false;
 
         this.page = this.getAttribute('page');
-
+        
         this.nameElem = this.querySelector('.drink-name');
         this.itemElem = this.querySelector('.drink-item');
 
@@ -320,6 +321,32 @@ class DrinkDetail extends HTMLElement {
             let item = templateIngredientAmount.cloneNode(true).children[0];
             this.ingredientsElem[i] = item;
             this.ingredientBoxElem.append(item);
+        }
+        console.log(this.page);
+        if(this.page == "drinks"){
+            this.customButton = this.querySelector('.custom-button');
+            this.customButton.style.visibility = 'visible';
+            this.customButton.onclick = () => {
+                event.stopPropagation();
+                for (let ingredient in drinkElems['Custom Drink'].ingredients) {
+                    ingredientElems[ingredient].ingredientChange(0);
+                }
+                for (let ingredient in drinkElems[this.name].ingredients) {
+                    ingredientElems[ingredient].ingredientChange(this.ingredients[ingredient]);
+                }
+                drinkElems['Custom Drink'].expandDetail()
+                setPage('ingredients');
+            }
+        }else{
+            this.clearButton = this.querySelector('.clear-button');
+            this.clearButton.style.visibility = 'visible';
+            this.clearButton.onclick = () => {
+                event.stopPropagation();
+                for (let ingredient in drinkElems['Custom Drink'].ingredients) {
+                    ingredientElems[ingredient].ingredientChange(0);
+                }
+                drinkElems['Custom Drink'].expandDetail()
+            }
         }
 
         this.volume = this.querySelector('.volume-label');
@@ -344,7 +371,8 @@ class DrinkDetail extends HTMLElement {
         this.basementButton = this.querySelector('.basement-button');
 
         this.tubButton.onclick = () => {
-            this.detailClick('hottub');
+            event.stopPropagation();
+            // this.detailClick('hottub');
         }
         this.basementButton.onclick = () => {
             this.detailClick('basement');
@@ -530,7 +558,7 @@ class IngredientItem extends HTMLElement {
         this.minus = this.querySelector(".ingredient-minus");
 
         this.volumeElem = this.querySelector(".ingredient-volume");
-        this.volumeElem.textContent = this.volume + " oz";
+        this.volumeElem.textContent = "";
 
         this.plus.onclick = this.ingredientPlus.bind(this);
         this.minus.onclick = this.ingredientMinus.bind(this);
@@ -590,25 +618,17 @@ class IngredientItem extends HTMLElement {
         } else {
             this.volume = 0;
         }
-        this.volumeElem.textContent = this.volume + " oz";
 
         if (this.volume == 0) {
+            this.volumeElem.textContent = "";
             delete drinkElems['Custom Drink'].ingredients[this.name];
         } else {
+            this.volumeElem.textContent = this.volume + " oz";
             drinkElems['Custom Drink'].ingredients[this.name] = this.volume;
         }
 
         drinkElems['Custom Drink'].updateEmpty();
         drinkElems['Custom Drink'].updateIngredients();
-    }
-
-    updateCustomDrink() {
-        let drink
-        for (let name in ingredients) {
-            if (this.volume > 0) {
-
-            }
-        }
     }
 }
 customElements.define('ingredient-item', IngredientItem);

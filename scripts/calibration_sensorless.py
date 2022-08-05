@@ -18,6 +18,12 @@ def signal_handler(sig, frame):
     stop()
     sys.exit(0)
 
+def flow(pin, level, tick):
+    global flow_ticks
+    if level < 2:
+        flow_ticks += 1
+        # print(flow_ticks)
+
 signal.signal(signal.SIGINT, signal_handler)
 
 cancel_lock = threading.Lock()
@@ -53,9 +59,10 @@ volume = float(sys.argv[1])
 
 pi.set_mode(FLOW_PIN, pigpio.INPUT)
 pi.set_pull_up_down(FLOW_PIN, pigpio.PUD_OFF)
+pi.callback(FLOW_PIN, pigpio.EITHER_EDGE, flow)
 
 flow_time = (volume + 0.581) / 0.256
-print("pump time: {} - {}".format(volume, flow_time), flush=True)
+# print("pump time: {} - {}".format(volume, flow_time), flush=True)
 
 pi.set_mode(ENABLE_PIN, pigpio.OUTPUT)
 pi.write(ENABLE_PIN, 0)
@@ -67,7 +74,7 @@ pi.write(VALVE_PIN, 1)
 pi.set_PWM_frequency(PUMP_PIN, PUMP_FREQ)
 pi.set_PWM_dutycycle(PUMP_PIN, 0)
 
-print("tilt down", flush=True)
+# print("tilt down", flush=True)
 while tilt_curr != TILT_DOWN:
     tilt_curr = min(tilt_curr + (TILT_DOWN_SPEED * TILT_PERIOD), TILT_DOWN)
     pi.hardware_PWM(TILT_PIN, 333, int(tilt_curr))
@@ -75,25 +82,27 @@ while tilt_curr != TILT_DOWN:
 
 pi.set_PWM_dutycycle(PUMP_PIN, 50)
 flow_start = time.time()
-elapsed = 0
+flow_ticks = 0
+
+flow_min = (volume * 21.38) - 8
 
 while True:
 
     if time.time() >= flow_start + flow_time:
         break
 
-    elapsed = elapsed + FLOW_PERIOD
     time.sleep(FLOW_PERIOD)
 
 pi.set_PWM_dutycycle(PUMP_PIN, 0)
-print("ingredient done", flush=True)
+
+print(f'ticks: {flow_ticks}, volume: {volume}')
 
 while tilt_curr != TILT_UP:
     tilt_curr = max(tilt_curr - (TILT_UP_SPEED * TILT_PERIOD), TILT_UP)
     pi.hardware_PWM(TILT_PIN, 333, int(tilt_curr))
     time.sleep(TILT_PERIOD)
 
-print("tilt up done", flush=True)
+# print("tilt up done", flush=True)
 
 pi.set_PWM_dutycycle(PUMP_PIN, 50)
 time.sleep(15)

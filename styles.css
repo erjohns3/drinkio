@@ -49,7 +49,7 @@ body {
     position: fixed;
     top: 0;
     z-index: 10;
-    box-shadow: 0 0 16px 2px hsla(0, 0%, 0%, 0.5);
+    box-shadow: hsla(0, 0%, 0%, 0.5) 0 0 2vh 1vh;
 }
 
 .tab {
@@ -337,7 +337,7 @@ drink-detail {
     border-radius: 1vh;
     text-align: center;
     line-height: 300%;
-    box-shadow: hsl(0, 0%, 0%) 0 0 2px;
+    box-shadow: hsla(0, 0%, 0%, 0.5) 0 0 1vh 0vh;
     /* will-change: transform, opacity; */
 }
 
@@ -443,7 +443,7 @@ ingredient-item {
     font-size: 0vh;
     border-radius: 1vh;
     text-align: center;
-    box-shadow: hsl(0deg 0% 0%) 0 0 2px;
+    box-shadow: hsla(0, 0%, 0%, 0.5) 0 0 1vh 0vh;
 }
 
 .ingredient-button:active {
@@ -582,7 +582,7 @@ drink-item {
     font-size: 2vh;
     height: 25%;
     left: 10%;
-    width: 80%;
+    width: 55%;
     overflow-y: auto;
 }
 
@@ -600,6 +600,48 @@ drink-item {
     overflow-x: hidden;
 }
 
+.custom-button{
+    visibility: hidden;
+    position: absolute;
+    font-size: 2vh;
+    top: 6%;
+    height: 13%;
+    right: 10%;
+    width: 18%;
+    background-color: var(--color-pos);
+    border-radius: 1vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: hsla(0, 0%, 0%, 0.5) 0 0 1vh 0vh;
+}
+
+.custom-button:active {
+    transform: scale(0.97);
+    opacity: 50%;
+}
+
+.clear-button{
+    visibility: hidden;
+    position: absolute;
+    font-size: 2vh;
+    top: 6%;
+    height: 13%;
+    right: 10%;
+    width: 18%;
+    background-color: var(--color-neg);
+    border-radius: 1vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: hsla(0, 0%, 0%, 0.5) 0 0 1vh 0vh;
+}
+
+.clear-button:active {
+    transform: scale(0.97);
+    opacity: 50%;
+}
+
 .item-button {
     position: absolute;
     font-size: 2vh;
@@ -610,7 +652,7 @@ drink-item {
     overflow: hidden;
     border-radius: 1vh;
     text-align: center;
-    box-shadow: hsl(0, 0%, 0%) 0 0 2px;
+    box-shadow: hsla(0, 0%, 0%, 0.5) 0 0 1vh 0vh;
     /* will-change: transform, opacity; */
 }
 
@@ -637,7 +679,7 @@ drink-item {
     width: 100%;
     position: fixed;
     bottom: 0;
-    box-shadow: 0 0 16px 2px hsla(0, 0%, 0%, 0.5);
+    box-shadow: hsla(0, 0%, 0%, 0.5) 0 0 2vh 1vh;
 }
 
 #status-button {
@@ -651,7 +693,7 @@ drink-item {
     overflow: hidden;
     border-radius: 1vh;
     text-align: center;
-    box-shadow: hsl(0, 0%, 0%) 0 0 2px;
+    box-shadow: hsla(0, 0%, 0%, 0.5) 0 0 1vh 0vh;
     will-change: opacity;
     background-color: var(--color-pos);
 }
@@ -752,7 +794,7 @@ drink-item {
     top: 30%;
     left: 10%;
     width: 35%;
-    height: 4%;
+    height: 3.5vh;
     line-height: 140%;
     font-size: 2.5vh;
     overflow: hidden;
@@ -764,7 +806,7 @@ drink-item {
     top: 35%;
     left: 10%;
     width: 35%;
-    height: 4%;
+    height: 3.5vh;
     line-height: 140%;
     font-size: 2.5vh;
     overflow: hidden;
@@ -776,7 +818,7 @@ drink-item {
     top: 40%;
     left: 10%;
     width: 35%;
-    height: 4%;
+    height: 3.5vh;
     line-height: 140%;
     font-size: 2.5vh;
     overflow: hidden;

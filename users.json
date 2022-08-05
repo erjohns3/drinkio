@@ -89,5 +89,26 @@
     "sex": "female",
     "drinks": [],
     "admin": false
+  },
+  "0.7404397793281727": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [],
+    "admin": false
+  },
+  "ebc390f5-6364-baf-fbc4-16ed3a7b981": {
+    "name": "Eric",
+    "weight": 0.0,
+    "sex": "",
+    "drinks": [],
+    "admin": false
+  },
+  "117dd73-67c4-3cbd-9539-259c98ea9933": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [],
+    "admin": false
   }
 }
