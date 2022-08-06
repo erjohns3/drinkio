@@ -1023,3 +1023,24 @@ const bigVH = document.getElementById('ruler').clientHeight * 0.02;
 document.documentElement.style.setProperty('--vh', (windowHeight * 0.01) + "px");
 
 socketInit();
+
+window.oncontextmenu = function(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    return false;
+};
+
+// background.style.transform = 'translateX('+25+'vw)';
+// // window.addEventListener('devicemotion', function(event) {
+// //     background.style.transform = 'translateX('+(event.accelerationIncludingGravity.x*10)+'vw)';
+// //     //console.log(`${event.acceleration.x} m/s2`);
+// // });
+// drinksTab.textContent = 0;
+
+// function handleOrientation(event) {
+//     background.style.transform = 'translateX('+(event.beta)+'vw)';
+//     drinksTab.textContent = event.beta;
+//   }
+  
+//   window.addEventListener('deviceorientation', handleOrientation);
+  
