@@ -204,7 +204,7 @@ light_task = False
 async def set_state(new_state):
     global state, light_task, save_ingredients, save_users
 
-    print("state: " + str(new_state))
+    # print("state: " + str(new_state))
     old_state = state
     state = new_state
 
@@ -216,7 +216,7 @@ async def set_state(new_state):
 
     asyncio.create_task(buzzer(old_state, new_state))
 
-    if state == State.UNWATCHED or state == State.STANDBY or state == State.QUEUED:
+    if state == State.UNWATCHED or state == State.STANDBY:
         if save_users:
             save_users = False
             save_users_file()
@@ -518,6 +518,20 @@ def save_users_file():
         json.dump(users, f, indent=2)
         print("----save user done----", flush=True)
 
+def save_users_safe():
+    if state == State.UNWATCHED or state == State.STANDBY:
+        save_users = False
+        save_users_file()
+    else:
+        save_users = True
+
+def save_ingredients_safe():
+    if state == State.UNWATCHED or state == State.STANDBY:
+        save_ingredients = False
+        save_ingredients_file()
+    else:
+        save_ingredients = True
+
 
 class MyWatchdogMonitor(FileSystemEventHandler):
     def __init__(self, _config_lock, f_load_config_from_files):
@@ -659,7 +673,7 @@ async def pour_drink(drink, outlet):
             print("ingredient empty")
             config_lock.acquire()
             ingredients[ingredient]["empty"] = True
-            save_ingredients = True
+            save_ingredients_safe()
             config_lock.release()
             state_lock.acquire()
             await broadcast_config()
@@ -885,12 +899,12 @@ watchers = 0
 async def watched():
     if state == State.UNWATCHED:
         await set_state(State.STANDBY)
-    print("first watching user on")
+    # print("first watching user on")
 
 async def unwatched():
     if state == State.STANDBY:
         await set_state(State.UNWATCHED)
-    print("last watching user off")
+    # print("last watching user off")
 
 #################################################
 
@@ -950,10 +964,10 @@ async def init(websocket, path):
                 for connection in connection_list:
                     if connection['socket'] == websocket:
                         if msg['uuid'] in users:
-                            # print("existing user: " + users[msg['uuid']]['name'])
+                            print("existing user: " + users[msg['uuid']]['name'])
                             await send_user(websocket, msg['uuid'])
                         else:
-                            # print("new user")
+                            print("new user")
                             users[msg['uuid']] = {
                                 'name': "",
                                 'weight': 0,
@@ -996,14 +1010,15 @@ async def init(websocket, path):
                     users[msg['uuid']]['weight'] = weight
                     users[msg['uuid']]['sex'] = msg['sex']
                     await send_user(websocket, msg['uuid'])
-                    save_users = True
+                    save_users_safe()
+                    print(msg)
 
                 elif msg['type'] == "ingredient" and 'ingredient' in msg and 'empty' in msg:
                     if users[msg['uuid']]['admin']:
                         print(msg['ingredient'] + " empty: "+msg['uuid'], flush=True)
                         config_lock.acquire()
                         ingredients[msg['ingredient']]["empty"] = msg['empty']
-                        save_ingredients = True
+                        save_ingredients_safe()
                         config_lock.release()
                         await broadcast_config()                    
 
