@@ -134,6 +134,11 @@
     "empty": false,
     "abv": 0.0
   },
+  "blue curacao": {
+    "port": 34,
+    "empty": true,
+    "abv": 0.15
+  },
   "triple sec": {
     "port": 35,
     "empty": false,

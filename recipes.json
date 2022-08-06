@@ -13,6 +13,12 @@
 		"tequila": 1.2,
 		"triple sec": 0.7
 	},
+	"Blue Margarita": {
+		"lime juice": 0.7,
+		"simple syrup": 0.7,
+		"tequila": 1.2,
+		"blue curacao": 0.7
+	},
 	"Mojito": {
 		"lime juice": 1.0,
 		"mint syrup": 2.0, 
@@ -33,6 +39,15 @@
 		"tequila": 0.5,
 		"vodka": 0.5,
 		"white rum": 0.5
+	},
+	"Blue Long Island": {
+		"lemon juice": 1.5,
+		"simple syrup": 0.75,
+		"gin": 0.5,
+		"tequila": 0.5,
+		"vodka": 0.5,
+		"white rum": 0.5,
+		"blue curacao": 0.5
 	},
 	"Whiskey Sour": {
 		"lemon juice": 1.0,
@@ -60,6 +75,11 @@
 		"white rum": 1.5,
 		"lime juice": 0.8,
 		"simple syrup": 0.5
+	},
+	"Blue Daiquiri": {
+		"white rum": 1.0,
+		"lime juice": 1.0,
+		"blue curacao": 2.0
 	},
 	"Lemon Drop Martini": {
 		"vodka": 0.8,
@@ -115,6 +135,16 @@
 		"gin": 2.0,
 		"vermouth": 0.3
 	},
+	"Sapphire Martini": {
+		"gin": 2.0,
+		"vermouth": 0.3,
+		"blue curacao": 0.3
+	},
+	"Sapphire Alpine": {
+		"gin": 1.0,
+		"blue curacao": 1.0,
+		"peach schnapps": 1.0
+	},
 	"Between The Sheets": {
 		"white rum": 1.0,
 		"brandy": 1.0,
@@ -126,9 +156,19 @@
 		"triple sec": 1.0,
 		"vodka": 1.0
 	},
+	"Blue Kamikaze": {
+		"lime juice": 1.0,
+		"blue curacao": 1.0,
+		"vodka": 1.0
+	},
 	"White Lady": {
 		"lemon juice": 0.7,
 		"triple sec": 1.0,
+		"gin": 1.4
+	},
+	"Blue Lady": {
+		"lemon juice": 0.7,
+		"blue curacao": 1.0,
 		"gin": 1.4
 	},
 	"Gin Fizz": {
@@ -190,7 +230,7 @@
 		"coke": 4,
 		"fireball": 2
 	},
-	"Matt Special": {
+	"Mesch Special": {
 		"tequila": 1.5,
 		"kahlua": 1.0,
 		"lime juice": 0.5
