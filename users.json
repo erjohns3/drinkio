@@ -1,58 +1,30 @@
 {
-  "1f995db9-a36f-d9f7-a6ba-b9fd8d3d8a46": {
-    "name": "Eric",
-    "weight": 0.0,
-    "sex": "",
-    "drinks": [],
-    "admin": false
-  },
-  "514a516-54e3-ae5b-2461-81c858645473": {
-    "name": "Eric",
-    "weight": 165.0,
-    "sex": "male",
-    "drinks": [],
-    "admin": false
-  },
-  "f99ba7d7-3ef2-db3-33a7-3d5ddb3c128": {
-    "name": "Eric",
-    "weight": 165.0,
-    "sex": "male",
-    "drinks": [],
-    "admin": false
-  },
-  "aae58dd4-6f67-34ce-cc42-be5ee094a35c": {
-    "name": "Andrew",
-    "weight": 0.0,
-    "sex": "",
-    "drinks": [],
-    "admin": false
-  },
-  "eeeea71b-39cd-99a9-9831-d09669136169": {
-    "name": "",
-    "weight": 0.0,
-    "sex": "female",
-    "drinks": [],
-    "admin": false
-  },
   "ebc390f5-6364-baf-fbc4-16ed3a7b981": {
-    "name": "Eric",
+    "name": "Eric Laptop",
     "weight": 165.0,
     "sex": "male",
     "drinks": [],
     "admin": true
   },
-  "117dd73-67c4-3cbd-9539-259c98ea9933": {
+  "b9a6d9e4-16ce-23c-4c29-30d8bfbd6e72": {
+    "name": "Eric Phone",
+    "weight": 165.0,
+    "sex": "male",
+    "drinks": [],
+    "admin": true
+  },
+  "33243fd2-c859-f6e5-505f-ba1fa3e377": {
     "name": "",
-    "weight": 0,
-    "sex": "",
+    "weight": -20.0,
+    "sex": "male",
     "drinks": [],
     "admin": false
   },
-  "f2624667-4f41-23e3-9299-db35de1bad2": {
-    "name": "",
-    "weight": 0,
-    "sex": "",
+  "bc722950-90be-7e90-e0b-53b09522c56d": {
+    "name": "Andrew",
+    "weight": 0.0,
+    "sex": "male",
     "drinks": [],
-    "admin": false
+    "admin": true
   }
 }
