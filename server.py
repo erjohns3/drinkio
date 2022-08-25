@@ -17,6 +17,7 @@ from enum import Enum
 import argparse
 from flow_tick_helper import amount_to_flow_ticks
 import os
+import math
 from os import path
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
@@ -141,9 +142,6 @@ ECHO_PIN = 24
 trigger_start = 0
 cup = True
 
-flow_times = [0]*100
-flow_index = 0
-flow_prev = 0
 flow_ticks = 0
 
 dirty = False
@@ -170,51 +168,15 @@ def flow_rise(pin, level, tick):
     if level < 2:
         flow_ticks += 1
 
-# def flow(pin, level, tick):
-#     global flow_index, flow_prev
-
-#     flow_times[flow_index] += pigpio.tickDiff(flow_prev, tick)
-
-#     if level < 2:
-#         flow_index = (flow_index + 1) % len(flow_times)
-#         flow_times[flow_index] = 0
-
-#     flow_prev = tick
-
-
-# def get_flow():
-#     ticks = 0
-#     total_time = 1
-#     index = (flow_index - 1) % len(flow_times)
-#     while ticks < len(flow_times) and total_time < 250000:
-#         ticks += 1
-#         total_time += flow_times[index]
-#         index = (index - 1) % len(flow_times)
-        
-#     flow_rate = ticks * 1000000 / total_time
-
-#     print(f'flow rate: {flow_rate}')
-
-#     return flow_rate > 1 
-
 ##########################################
 
-light_task = False
-
 async def set_state(new_state):
-    global state, light_task, save_ingredients, save_users
+    global state, save_ingredients, save_users
 
-    # print("state: " + str(new_state))
     old_state = state
     state = new_state
 
     await broadcast_status()
-
-    if light_task:
-        light_task.cancel()
-    light_task = asyncio.create_task(light())
-
-    asyncio.create_task(buzzer(old_state, new_state))
 
     if state == State.UNWATCHED or state == State.STANDBY:
         if save_users:
@@ -223,8 +185,6 @@ async def set_state(new_state):
         if save_ingredients:
             save_ingredients = False
             save_ingredients_file()
-            
-
 
     #video(old_state, new_state)
 
@@ -234,150 +194,32 @@ RED_PIN = 9
 GREEN_PIN = 10
 BLUE_PIN = 11
 
+rgb_state = [0] * len(State)
+rgb_state[State.UNWATCHED.value] = [0,0,0]
+rgb_state[State.STANDBY.value] = [64,64,64]
+rgb_state[State.QUEUED.value] = [255,0,255]
+rgb_state[State.POURING.value] = [0,0,255]
+rgb_state[State.FINISHED.value] = [0,255,0]
+rgb_state[State.CANCELLING.value] = [255,0,0]
+rgb_state[State.CLEANING.value] = [255,64,0]
+
 async def light():
+    while True:
+        index = state.value
+        red = rgb_state[index][0]
+        green = rgb_state[index][1]
+        blue = rgb_state[index][2]
 
-    tick = 0
-
-    pi.set_PWM_dutycycle(RED_PIN, 0)
-    pi.set_PWM_dutycycle(GREEN_PIN, 0)
-    pi.set_PWM_dutycycle(BLUE_PIN, 0)   
-
-    if state == State.STANDBY:
-        while True:
-            val = int(tick if (tick <= 100) else (200 - tick))
-            pi.set_PWM_dutycycle(RED_PIN, (0.8*val + 20))
-            pi.set_PWM_dutycycle(GREEN_PIN, (0.8*val + 20))
-            pi.set_PWM_dutycycle(BLUE_PIN, (0.8*val + 20))
-            tick = (tick + 5) % 200
-            await asyncio.sleep(0.05)            
-        
-    elif state == State.QUEUED:
-        while True:
-            val = int(tick if (tick <= 100) else (200 - tick))
-            pi.set_PWM_dutycycle(RED_PIN, val)
-            pi.set_PWM_dutycycle(BLUE_PIN, val)
-            tick = (tick + 10) % 200
-            await asyncio.sleep(0.05)
-        
-    elif state == State.POURING:
-        while True:
-            val = int(tick if (tick <= 100) else (200 - tick))
-            pi.set_PWM_dutycycle(GREEN_PIN, (0.5*val + 50)*0.2)
-            pi.set_PWM_dutycycle(BLUE_PIN, (0.5*val + 50))
-            tick = (tick + 25) % 200
-            await asyncio.sleep(0.02604)
-        
-    elif state == State.CANCELLING:
-        while True:
-            val = tick
-            pi.set_PWM_dutycycle(RED_PIN, val)
-            tick = 100 - tick
-            await asyncio.sleep(0.15)
-
-    elif state == State.FINISHED:
-        while True:
-            val = int(tick if (tick <= 100) else (200 - tick))
-            pi.set_PWM_dutycycle(GREEN_PIN, val)
-            tick = (tick + 10) % 200
-            await asyncio.sleep(0.05)
-
-    elif state == State.CLEANING:
-        while True:
-            val = tick
-            pi.set_PWM_dutycycle(RED_PIN, val)
-            pi.set_PWM_dutycycle(GREEN_PIN, val*0.06)
-            tick = 100 - tick
-            await asyncio.sleep(0.15)
+        pi.set_PWM_dutycycle(RED_PIN, red)
+        pi.set_PWM_dutycycle(GREEN_PIN, green)
+        pi.set_PWM_dutycycle(BLUE_PIN, blue)
+        await asyncio.sleep(0.25)
+        pi.set_PWM_dutycycle(RED_PIN, red*0.5)
+        pi.set_PWM_dutycycle(GREEN_PIN, green*0.5)
+        pi.set_PWM_dutycycle(BLUE_PIN, blue*0.5)
+        await asyncio.sleep(0.25)
     
 ######################################
-
-BUZZ_PIN = 5
-
-async def buzzer(old_state, new_state):
-
-    if new_state == State.UNWATCHED:
-        pi.set_PWM_dutycycle(BUZZ_PIN, 50)
-
-        pi.set_PWM_frequency(BUZZ_PIN, 800)
-        await asyncio.sleep(0.2)
-        pi.set_PWM_frequency(BUZZ_PIN, 500)
-        await asyncio.sleep(0.2)
-
-        pi.set_PWM_dutycycle(BUZZ_PIN, 0)
-
-    if new_state == State.STANDBY:
-        pi.set_PWM_dutycycle(BUZZ_PIN, 50)
-
-        pi.set_PWM_frequency(BUZZ_PIN, 500)
-        await asyncio.sleep(0.2)
-        pi.set_PWM_frequency(BUZZ_PIN, 800)
-        await asyncio.sleep(0.2)
-
-        pi.set_PWM_dutycycle(BUZZ_PIN, 0)
-        
-    elif new_state == State.QUEUED:
-        pi.set_PWM_dutycycle(BUZZ_PIN, 50)
-
-        pi.set_PWM_frequency(BUZZ_PIN, 500)
-        await asyncio.sleep(0.2)
-        pi.set_PWM_frequency(BUZZ_PIN, 1000)
-        await asyncio.sleep(0.2)
-
-        pi.set_PWM_dutycycle(BUZZ_PIN, 0)
-        
-    elif new_state == State.POURING:
-        pi.set_PWM_dutycycle(BUZZ_PIN, 50)
-
-        pi.set_PWM_frequency(BUZZ_PIN, 800)
-        await asyncio.sleep(0.2)
-        pi.set_PWM_frequency(BUZZ_PIN, 1000)
-        await asyncio.sleep(0.2)
-        pi.set_PWM_frequency(BUZZ_PIN, 500)
-        await asyncio.sleep(0.2)
-        pi.set_PWM_frequency(BUZZ_PIN, 800)
-        await asyncio.sleep(0.2)
-        pi.set_PWM_frequency(BUZZ_PIN, 400)
-        await asyncio.sleep(0.5)
-
-        pi.set_PWM_dutycycle(BUZZ_PIN, 0)
-        
-    elif new_state == State.CANCELLING:
-        pi.set_PWM_dutycycle(BUZZ_PIN, 50)
-
-        pi.set_PWM_frequency(BUZZ_PIN, 500)
-        await asyncio.sleep(0.2)
-        pi.set_PWM_frequency(BUZZ_PIN, 500)
-        await asyncio.sleep(0.2)
-        pi.set_PWM_frequency(BUZZ_PIN, 500)
-        await asyncio.sleep(0.2)
-
-        pi.set_PWM_dutycycle(BUZZ_PIN, 0)
-
-    elif new_state == State.FINISHED:
-        pi.set_PWM_dutycycle(BUZZ_PIN, 50)
-
-        pi.set_PWM_frequency(BUZZ_PIN, 500)
-        await asyncio.sleep(0.25)
-        pi.set_PWM_frequency(BUZZ_PIN, 1000)
-        await asyncio.sleep(0.25)
-        pi.set_PWM_frequency(BUZZ_PIN, 500)
-        await asyncio.sleep(0.25)
-        pi.set_PWM_frequency(BUZZ_PIN, 1000)
-        await asyncio.sleep(0.25)
-
-        pi.set_PWM_dutycycle(BUZZ_PIN, 0)
-
-    elif new_state == State.CLEANING:
-        pi.set_PWM_dutycycle(BUZZ_PIN, 50)
-
-        pi.set_PWM_frequency(BUZZ_PIN, 1000)
-        await asyncio.sleep(0.25)
-        pi.set_PWM_frequency(BUZZ_PIN, 750)
-        await asyncio.sleep(0.25)
-        pi.set_PWM_frequency(BUZZ_PIN, 500)
-        await asyncio.sleep(0.25)
-
-        pi.set_PWM_dutycycle(BUZZ_PIN, 0)
     
 def video(old_state, new_state):
 
@@ -437,9 +279,6 @@ def setup_pigpio():
     pi.set_PWM_frequency(GREEN_PIN, 1000)
     pi.set_PWM_frequency(BLUE_PIN, 1000)
 
-    pi.set_mode(BUZZ_PIN, pigpio.OUTPUT)
-    pi.set_PWM_dutycycle(BUZZ_PIN, 0)
-
 
 def signal_handler(sig, frame):
     print('SIG Handler: ' + str(sig), flush=True)
@@ -454,8 +293,6 @@ def signal_handler(sig, frame):
         pi.set_PWM_dutycycle(RED_PIN, 0)
         pi.set_PWM_dutycycle(GREEN_PIN, 0)
         pi.set_PWM_dutycycle(BLUE_PIN, 0)
-
-        pi.set_PWM_dutycycle(BUZZ_PIN, 0)
 
         pi.stop()
 
@@ -519,6 +356,7 @@ def save_users_file():
         print("----save user done----", flush=True)
 
 def save_users_safe():
+    global save_users
     if state == State.UNWATCHED or state == State.STANDBY:
         save_users = False
         save_users_file()
@@ -526,6 +364,7 @@ def save_users_safe():
         save_users = True
 
 def save_ingredients_safe():
+    global save_ingredients
     if state == State.UNWATCHED or state == State.STANDBY:
         save_ingredients = False
         save_ingredients_file()
@@ -587,124 +426,120 @@ async def check_cancel():
     return False
 
 async def pour_drink(drink, outlet):
-    global pan_curr, tilt_curr, progress, ingredients, dirty, flow_ticks, save_ingredients
+    global pan_curr, tilt_curr, ingredients, dirty, flow_ticks, save_ingredients
+    try:
+        
+        if pi is None:
+            print("pour_drink() skipped for testing", flush=True)
+            return
 
-    if pi is None:
-        print("pour_drink() skipped for testing", flush=True)
-        return
+        if outlet == 'basement':
+            pi.write(VALVE_PIN, 1)
+            print("outlet: basement")
+        elif outlet == 'hottub':
+            pi.write(VALVE_PIN, 0)
+            print("outlet: hot tub")
 
-    ingredient_count = 0
-    ingredient_index = 0
+        pi.write(ENABLE_PIN, 0)
+
+        for ingredient in drink:
+            if await check_cancel(): return
+            if drink[ingredient] <= 0: continue
+            config_lock.acquire()
+            pan_goal = ports[ingredients[ingredient]["port"]]
+            print("Ingredient: {}, Angle: {}, Amount: {}".format(ingredient, ports[ingredients[ingredient]["port"]], drink[ingredient]), flush=True)
+            print("pan align: {} -> {}".format(pan_curr, pan_goal), flush=True)
+            config_lock.release()
+
+            await asyncio.sleep(1)
+            pause = 2
+            while pan_curr != pan_goal:
+                if await check_cancel(): return
+                if pan_goal > pan_curr:
+                    pan_curr = min(pan_curr + (PAN_SPEED * PAN_PERIOD), pan_goal)
+                else:
+                    pan_curr = max(pan_curr - (PAN_SPEED * PAN_PERIOD), pan_goal)
+                pi.hardware_PWM(PAN_PIN, 333, int(pan_curr))
+                await asyncio.sleep(PAN_PERIOD)
+                pause = pause - PAN_PERIOD
+
+            await asyncio.sleep(1 + max(pause, 0))
+
+            pi.set_PWM_dutycycle(PUMP_PIN, 0)
+
+            flow_time = (drink[ingredient] + 0.581) / 0.256
+            flow_min = (drink[ingredient] * 21.38) - 8
+            print("pump time: {} - {}".format(drink[ingredient], flow_time), flush=True)
+
+            while tilt_curr != TILT_DOWN:
+                if await check_cancel(): return
+                tilt_curr = min(tilt_curr + (TILT_DOWN_SPEED * TILT_PERIOD), TILT_DOWN)
+                pi.hardware_PWM(TILT_PIN, 333, int(tilt_curr))
+                await asyncio.sleep(TILT_PERIOD)
+
+            dirty = True
+            flow_ticks = 0
+
+            pi.set_PWM_dutycycle(PUMP_PIN, 127)
+            flow_start = time.time()
+
+            while True:
+                if await check_cancel(): return
+                if time.time() >= flow_start + flow_time:
+                    break
+                await asyncio.sleep(FLOW_PERIOD)
+
+            pi.set_PWM_dutycycle(PUMP_PIN, 0)
+            flow_final = time.time() - flow_start
+            print(f'desired time: {flow_time}, actual time: {flow_final}')
+            print(f'flow min: {flow_min}, actual : {flow_ticks}')
+
+            while tilt_curr != TILT_UP:
+                tilt_curr = max(tilt_curr - (TILT_UP_SPEED * TILT_PERIOD), TILT_UP)
+                pi.hardware_PWM(TILT_PIN, 333, int(tilt_curr))
+                await asyncio.sleep(TILT_PERIOD)
+
+            print("tilt up done", flush=True)
+
+            pi.set_PWM_dutycycle(PUMP_PIN, 127)
+
+            if flow_ticks < flow_min:
+                print("ingredient empty", flush=True)
+                config_lock.acquire()
+                # ingredients[ingredient]["empty"] = True
+                save_ingredients_safe()
+                config_lock.release()
+                state_lock.acquire()
+                await broadcast_config()
+                state_lock.release()
+
+        await asyncio.sleep(clear_time[outlet])
+        pi.set_PWM_dutycycle(PUMP_PIN, 0)
+        pi.write(ENABLE_PIN, 1)
+
+        print(f'actual: {time.time() - pour_time}, target: {pour_duration}', flush=True)
+
+    except:
+        print("pour drink exception", flush=True)
+
+
+def estimate_time(drink, outlet):
+    global pour_time, pour_duration
+
+    pour_time = time.time()
+    pour_duration = 0
+    est_pan_curr = pan_curr
     for ingredient in drink:
         if drink[ingredient] > 0:
-            ingredient_count += 1
-
-    if outlet == 'basement':
-        pi.write(VALVE_PIN, 1)
-        print("outlet: basement")
-    elif outlet == 'hottub':
-        pi.write(VALVE_PIN, 0)
-        print("outlet: hot tub")
-
-    pi.write(ENABLE_PIN, 0)
-
-    for ingredient in drink:
-        if await check_cancel(): return
-
-        if drink[ingredient] <= 0: continue
-        
-        config_lock.acquire()
-        pan_goal = ports[ingredients[ingredient]["port"]]
-        print("Ingredient: {}, Angle: {}, Amount: {}".format(ingredient, ports[ingredients[ingredient]["port"]], drink[ingredient]), flush=True)
-        print("pan align: {} -> {}".format(pan_curr, pan_goal), flush=True)
-        config_lock.release()
-
-        await asyncio.sleep(1)
-
-        pause = 2
-        while pan_curr != pan_goal:
-            if await check_cancel(): return
-            if pan_goal > pan_curr:
-                pan_curr = min(pan_curr + (PAN_SPEED * PAN_PERIOD), pan_goal)
-            else:
-                pan_curr = max(pan_curr - (PAN_SPEED * PAN_PERIOD), pan_goal)
-            pi.hardware_PWM(PAN_PIN, 333, int(pan_curr))
-            await asyncio.sleep(PAN_PERIOD)
-            pause = pause - PAN_PERIOD
-
-        await asyncio.sleep(1 + max(pause, 0))
-
-        state_lock.acquire()
-        if state == State.POURING:
-            progress = (ingredient_index) / ingredient_count * 100 + 2
-            await broadcast_status()
-        state_lock.release()
-
-        pi.set_PWM_dutycycle(PUMP_PIN, 0)
-
-        flow_time = (drink[ingredient] + 0.581) / 0.256
-        flow_min = (drink[ingredient] * 21.38) - 8
-        print("pump time: {} - {}".format(drink[ingredient], flow_time), flush=True)
-
-        while tilt_curr != TILT_DOWN:
-            if await check_cancel(): return
-            tilt_curr = min(tilt_curr + (TILT_DOWN_SPEED * TILT_PERIOD), TILT_DOWN)
-            pi.hardware_PWM(TILT_PIN, 333, int(tilt_curr))
-            await asyncio.sleep(TILT_PERIOD)
-
-        dirty = True
-        flow_ticks = 0
-
-        pi.set_PWM_dutycycle(PUMP_PIN, 50)
-        flow_start = time.time()
-
-        while True:
-            if await check_cancel(): return
-            if time.time() >= flow_start + flow_time:
-                break
-            await asyncio.sleep(FLOW_PERIOD)
-
-        pi.set_PWM_dutycycle(PUMP_PIN, 0)
-        flow_final = time.time() - flow_start
-        print(f'desired time: {flow_time}, actual time: {flow_final}')
-        print(f'flow min: {flow_min}, actual : {flow_ticks}')
-
-        if flow_ticks < flow_min:
-            print("ingredient empty")
-            config_lock.acquire()
-            ingredients[ingredient]["empty"] = True
-            save_ingredients_safe()
-            config_lock.release()
-            state_lock.acquire()
-            await broadcast_config()
-            state_lock.release()
-
-        while tilt_curr != TILT_UP:
-            tilt_curr = max(tilt_curr - (TILT_UP_SPEED * TILT_PERIOD), TILT_UP)
-            pi.hardware_PWM(TILT_PIN, 333, int(tilt_curr))
-            await asyncio.sleep(TILT_PERIOD)
-
-        print("tilt up done", flush=True)
-
-        pi.set_PWM_dutycycle(PUMP_PIN, 50)
-
-        state_lock.acquire()
-        if state == State.POURING:
-            progress = (ingredient_index + 0.5) / ingredient_count * 100
-            await broadcast_status()
-        state_lock.release()
-
-        ingredient_index += 1
-
-    await asyncio.sleep(clear_time[outlet])
-    pi.set_PWM_dutycycle(PUMP_PIN, 0)
-    pi.write(ENABLE_PIN, 1)
-
-    state_lock.acquire()
-    if state == State.POURING:
-        progress = (ingredient_index) / ingredient_count * 100
-        await broadcast_status()
-    state_lock.release()
+            pour_duration += 1 # buffer
+            est_pan_goal = ports[ingredients[ingredient]["port"]]
+            pour_duration += 1 + max(2, math.ceil(abs(est_pan_goal - est_pan_curr) / PAN_SPEED / PAN_PERIOD) * PAN_PERIOD) # panning time
+            est_pan_curr = est_pan_goal
+            pour_duration += (drink[ingredient] + 0.581) / 0.256
+            pour_duration += math.ceil((TILT_DOWN - TILT_UP) / TILT_DOWN_SPEED / TILT_PERIOD) * TILT_PERIOD
+            pour_duration += math.ceil((TILT_DOWN - TILT_UP) / TILT_UP_SPEED / TILT_PERIOD) * TILT_PERIOD
+            pour_duration += 0.36
+    pour_duration += clear_time[outlet]
 
 
 async def pour_cycle(drink_name, ingredient_list, outlet):
@@ -725,6 +560,12 @@ async def pour_cycle(drink_name, ingredient_list, outlet):
 
     print("pour drink:", flush=True)
     print(ingredient_list, flush=True)
+
+    state_lock.acquire()
+    estimate_time(ingredient_list, outlet)
+    await set_state(State.POURING)
+    state_lock.release()
+
     await pour_drink(ingredient_list, outlet)
     #await asyncio.sleep(10)
     print("drink done", flush=True)
@@ -746,13 +587,15 @@ async def pour_cycle(drink_name, ingredient_list, outlet):
                 
             print("cup removed")
 
-        state_lock.acquire()
-        await set_state(State.CLEANING)
-        state_lock.release()
-
         cancel_lock.acquire()
         cancel_pour = False
         cancel_lock.release()
+
+        state_lock.acquire()
+        estimate_time(clean, outlet)
+        await set_state(State.CLEANING)
+        queue[0] = "cleaning"
+        state_lock.release()
 
         print("pour clean:")
         print(clean, flush=True)
@@ -788,17 +631,17 @@ def http_server(testing=False):
 #################################################
 
 state = State.UNWATCHED
-ready_wait = 20
+ready_duration = 20
 ready_timer = False
 ready_time = 0
-progress = 1
 
+pour_time = 0
+pour_duration = 0
 
 async def ready_start():
-    global ready_timer
-    global ready_time
+    global ready_timer, ready_time
 
-    ready_timer = AsyncTimer(ready_wait, ready_end)
+    ready_timer = AsyncTimer(ready_duration, ready_end)
     ready_time = time.time()
 
 
@@ -819,39 +662,60 @@ async def state_reset():
     else:
         await set_state(State.UNWATCHED)
 
+
+
+# status = {}
+
+# status["userState"] = "OUTLINE"
+
+# if state == State.UNWATCHED or state == State.STANDBY:
+#     status["userState"] = "NOLINE"
+# elif state == State.QUEUED:
+#     status["progress"] = max(0, time.time() - ready_time)
+#     status["total"] = ready_duration
+# elif state == State.POURING:
+#     status["progress"] = max(0, time.time() - pour_time)
+#     status["total"] = pour_duration
+# elif state == State.CLEANING:
+#     status["progress"] = max(0, time.time() - pour_time)
+#     status["total"] = pour_duration
+
+# for i in range(0, len(queue)):
+#     if queue[i] == uuid:
+#         status["position"] = i+1
+#         if i == 0:
+#             if state == State.QUEUED:
+#                 status["userState"] = "FRONTLINE"
+#             elif state == State.POURING:
+#                 status["userState"] = "POURING"
+#         else:
+#             status["userState"] = "INLINE"
+#         break
+
+
 # userState = NOLINE, OUTLINE, INLINE, FRONTLINE, POURING
 async def send_status(socket, uuid):
-    status = {}
-
-    if state == State.UNWATCHED or state == State.STANDBY:
-        status["userState"] = "NOLINE"
-    else:
-        status["userState"] = "OUTLINE"
-
-    for i in range(0, len(queue)):
-        if queue[i] == uuid:
-            status["position"] = i+1
-            if i == 0:
-                if state == State.QUEUED:
-                    status["userState"] = "FRONTLINE"
-                    status["timer"] = max(0, ready_time + ready_wait - time.time())
-                elif state == State.POURING:
-                    status["userState"] = "POURING"
-                    status["progress"] = progress
-            else:
-                status["userState"] = "INLINE"
-            break
-
-    status["size"] = len(queue)
-    status["makerState"] = state.name
     message = {
-        'status': status
+        'status': {
+            'queue': queue,
+            'makerState': state.name,
+            'progress': 0,
+            'total': 0
+        }
     }
+    if state == State.QUEUED:
+        message['status']['progress'] = max(0, time.time() - ready_time)
+        message['status']['total'] = ready_duration
+    elif state == State.POURING or state == State.CLEANING:
+        message['status']['progress'] = max(0, time.time() - pour_time)
+        message['status']['total'] = pour_duration
+
     dump = json.dumps(message)
     try:
         await socket.send(dump)
     except:
         print("socket send failed", flush=True)
+
 
 async def broadcast_status():
     for connection in connection_list:
@@ -909,7 +773,7 @@ async def unwatched():
 #################################################
 
 async def init(websocket, path):
-    global state, queue, ready_timer, cancel_pour, progress, ingredients, watchers, save_ingredients, save_users
+    global state, queue, ready_timer, cancel_pour, ingredients, watchers, save_ingredients, save_users
 
     state_lock.acquire()
     # if len(connection_list) == 0:
@@ -1024,28 +888,19 @@ async def init(websocket, path):
 
                 elif msg['type'] == "queue":
                     print("queue add", flush=True)
-                    
-                    if state == State.UNWATCHED or state == State.STANDBY:
+
+                    new_user = True
+
+                    for i in range(0, len(queue)):
+                        if queue[i] == msg['uuid']:
+                            new_user = False
+                            break
+                    if new_user:
                         queue.append(msg['uuid'])
-                        await ready_start()
-                        await set_state(State.QUEUED)
-                    elif state == State.QUEUED:
-                        add_queue = True
-                        for i in range(0, len(queue)):
-                            if queue[i] == msg['uuid']:
-                                add_queue = False
-                                break
-                        if add_queue:
-                            queue.append(msg['uuid'])
-                            await broadcast_status()
-                    else:
-                        add_queue = True
-                        for i in range(1, len(queue)):
-                            if queue[i] == msg['uuid']:
-                                add_queue = False
-                                break
-                        if add_queue:
-                            queue.append(msg['uuid'])
+                        if state == State.UNWATCHED or state == State.STANDBY:
+                            await ready_start()
+                            await set_state(State.QUEUED)
+                        else:
                             await broadcast_status()
 
                 elif msg['type'] == "remove":
@@ -1069,11 +924,14 @@ async def init(websocket, path):
                         queue.append(msg['uuid'])
                         pour = True
                     elif state == State.QUEUED:
-                        for i in range(0, len(queue)):
-                            if queue[i] == msg['uuid']:
-                                ready_timer.cancel()
-                                pour = True
-                                break
+                        # for i in range(0, len(queue)):
+                        #     if queue[i] == msg['uuid']:
+                        #         ready_timer.cancel()
+                        #         pour = True
+                        #         break
+                        if queue[0] == msg['uuid']:
+                            ready_timer.cancel()
+                            pour = True
                     if pour:
                         full = True
                         alcohol = 0
@@ -1085,8 +943,7 @@ async def init(websocket, path):
                         config_lock.release()
                         if full:
                             tracking.DB.record_pour(msg['uuid'], msg['name'], msg['ingredients'])
-                            progress = 1
-                            await set_state(State.POURING)
+                            # await set_state(State.POURING)
                             asyncio.create_task(pour_cycle(msg['name'], msg['ingredients'], msg['outlet']))
                             add_drink(msg['uuid'], alcohol)
                             await send_user(websocket, msg['uuid'])
@@ -1100,33 +957,26 @@ async def init(websocket, path):
                         await set_state(State.CANCELLING)
 
         state_lock.release()
+    
 
-def run_asyncio():
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
+parser = argparse.ArgumentParser()
+parser.add_argument('--testing', action='store_true', default=False, help='To run webserver without drinkmaker attached')
+parser.add_argument('--local', action='store_true', default=False, help='To run webserver without drinkmaker attached')
+args = parser.parse_args()
 
-    start_server = websockets.serve(init, "0.0.0.0", 8765)
-    asyncio.get_event_loop().run_until_complete(start_server)
-    asyncio.get_event_loop().run_forever()
+if not args.testing:
+    setup_pigpio()
 
+http_thread = threading.Thread(target=http_server, args=[args.testing], daemon=True)
+http_thread.start()
+# allows prints from http_server to finish to not mess up terminal output
 
-def main():
-    global args
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--testing', action='store_true', default=False,
-                   help='To run webserver without drinkmaker attached')
-    parser.add_argument('--local', action='store_true', default=False,
-                   help='To run webserver without drinkmaker attached')
-    args = parser.parse_args()
+loop = asyncio.new_event_loop()
+asyncio.set_event_loop(loop)
 
-    if not args.testing:
-        setup_pigpio()
+async def start_async():
+    start_server = await websockets.serve(init, "0.0.0.0", 8765)
+    asyncio.create_task(light())
+    await start_server.wait_closed()
 
-    http_thread = threading.Thread(target=http_server, args=[args.testing], daemon=True)
-    http_thread.start()
-
-    run_asyncio()
-
-
-if __name__ == "__main__":
-    main()
+asyncio.run(start_async())

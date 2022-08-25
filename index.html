@@ -15,12 +15,12 @@
     <link rel="icon" href="static/icon48.png">
     <link rel="apple-touch-icon" href="static/icon192.png">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@100&display=swap">
-    <link rel="stylesheet" href="styles.css?2">
+    <link rel="stylesheet" href="styles.css?15">
 </head>
 
 
 
-<body>
+<body tabindex="-1">
     <template id="template-drink-item">
         <div class="drink-name"></div>
         <div class="ingredient-summary"></div>
@@ -48,7 +48,7 @@
             <div class="nonalcohol-mult">Non-alcohol: </div>
             <input class="nonalcohol-slider" type="range" min="0" max="2" step="0.25" defaultValue="1">
 
-            <div class="tub-button item-button grey">Pour Hot Tub</div>
+            <div class="tub-button item-button">Pour Hot Tub</div>
             <div class="basement-button item-button">Pour Basement</div>
         </div>
     </template>
@@ -98,7 +98,6 @@
     <div id="page-view">
         <div id="drinks-page">
             <div id="drink-list">
-
             </div>
             <drink-detail page="drinks" id="detail-drinks" class="notouch transparent"></drink-detail>
         </div>
@@ -142,7 +141,7 @@
         <div id="status-button">Pour</div>
     </div>
 
-    <script src="main.js?v=7"></script>
+    <script src="main.js?v=25"></script>
 </body>
 
 </html>

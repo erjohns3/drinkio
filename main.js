@@ -108,69 +108,113 @@ function socketInit() {
                 detailElems['ingredients'].updateEmpty();
             }
         }
-        if (msg.status) {
 
-            if (msg.status.userState != userState) {
-                userState = msg.status.userState;
+        if (msg.status) {
+            let position = -1;
+            for(let i=0; i<msg.status.queue.length; i++){
+                if(msg.status.queue[i] == uuid){
+                    position = i;
+                    break;
+                }
+            }
+            console.log(position);
+
+            if (position != queuePosition || msg.status.makerState != makerState) {
+                queuePosition = position;
+                makerState = msg.status.makerState;
+                statusState.textContent = makerState;
+
                 if (detailElems['drinks'].expanded) {
                     detailElems['drinks'].updateButtons();
                 }
                 if (detailElems['ingredients'].expanded) {
                     detailElems['ingredients'].updateButtons();
                 }
-                clearInterval(statusTimer);
-
-                if (userState == "FRONTLINE") {
-                    //msg.status.timer += Date.now()/1000;
-                    statusBase.classList.remove("bar-progress");
-                    statusBase.classList.add("bar-timer");
-                    statusTimer = setInterval(() => {
-                        statusTime -= 1;
-                        if (statusTime < 0) {
-                            clearInterval(statusTimer);
-                        } else {
-                            statusBase.style.transform = "scaleX(" + statusTime * 5 + "%)";
-                        }
-                    }, 1000);
-
+                
+                if (makerState == "QUEUED" && queuePosition == 0) {
                     statusButton.classList.remove("grey", "cancel");
                     statusButton.classList.add("pour");
                     statusButton.textContent = "Pour";
-                } else if (userState == "POURING") {
-                    statusBase.classList.remove("bar-timer");
-                    statusBase.classList.add("bar-progress");
-
+                } else if (makerState == "POURING" && queuePosition == 0) {
                     statusButton.classList.remove("grey", "pour");
                     statusButton.classList.add("cancel");
                     statusButton.textContent = "Cancel";
                 } else {
-                    statusBase.style.transform = "scaleX(0)";
-
-                    statusButton.classList.add("grey");
                     statusButton.classList.remove("cancel", "pour");
+                    statusButton.classList.add("grey");
                     statusButton.textContent = "Pour";
                 }
             }
-            if (userState == "FRONTLINE") {
-                statusTime = msg.status.timer;
-                statusBase.style.transform = "scaleX(" + statusTime * 5 + "%)";
+            
+            if (makerState == "QUEUED") {
+                statusProgress = msg.status.progress;
+                statusTotal = msg.status.total;
+                window.requestAnimationFrame(()=>{
+                    statusBase.style.transitionDuration = "0s";
+                    window.requestAnimationFrame(()=>{
+                        statusBase.style.transform = "scaleX(" + (100 - (100 * statusProgress / statusTotal)) + "%)";
+                        statusBase.classList.remove("bar-pour", "bar-clean");
+                        statusBase.classList.add("bar-queued");
+                        window.requestAnimationFrame(()=>{
+                            statusBase.style.transitionDuration = (statusTotal - statusProgress) + "s";
+                            window.requestAnimationFrame(()=>{
+                                statusBase.style.transform = "scaleX(0%)";
+                            });
+                        });
+                    });
+                });
             }
-            if (userState == "POURING") {
-                statusBase.style.transform = "scaleX(" + msg.status.progress + "%)";
+            else if (makerState == "POURING") {
+                statusProgress = msg.status.progress;
+                statusTotal = msg.status.total;
+                window.requestAnimationFrame(()=>{
+                    statusBase.style.transitionDuration = "0s";
+                    window.requestAnimationFrame(()=>{
+                        statusBase.style.transform = "scaleX(" + (100 * statusProgress / msg.status.total) + "%)";
+                        statusBase.classList.remove("bar-queued", "bar-clean");
+                        statusBase.classList.add("bar-pour");
+                        window.requestAnimationFrame(()=>{
+                            statusBase.style.transitionDuration = (statusTotal - statusProgress) + "s";
+                            window.requestAnimationFrame(()=>{
+                                statusBase.style.transform = "scaleX(100%)";
+                            });
+                        });
+                    });
+                });
+            }
+            else if (makerState == "CLEANING") {
+                statusProgress = msg.status.progress;
+                statusTotal = msg.status.total;
+                window.requestAnimationFrame(()=>{
+                    statusBase.style.transitionDuration = "0s";
+                    window.requestAnimationFrame(()=>{
+                        statusBase.style.transform = "scaleX(" + (100 * statusProgress / msg.status.total) + "%)";
+                        statusBase.classList.remove("bar-queued", "bar-pour");
+                        statusBase.classList.add("bar-clean");
+                        window.requestAnimationFrame(()=>{
+                            statusBase.style.transitionDuration = (statusTotal - statusProgress) + "s";
+                            window.requestAnimationFrame(()=>{
+                                statusBase.style.transform = "scaleX(100%)";
+                            });
+                        });
+                    });
+                });
+            }
+            else {
+                statusBase.classList.remove("bar-pour", "bar-queued", "bar-clean");
             }
 
-            if (userState == "INLINE" || userState == "FRONTLINE" || userState == "POURING") {
-                statusQueue.textContent = "Queue: " + msg.status.position + "/" + msg.status.size;
+            if (queuePosition >= 0) {
+                statusQueue.textContent = "Queue: " + (queuePosition+1) + "/" + msg.status.queue.length;
                 statusDrink.textContent = queuedDrink.name;
                 statusOutlet.textContent = queuedDrink.outlet;
             } else {
-                statusQueue.textContent = "Queue: " + msg.status.size;
+                statusQueue.textContent = "Queue: " + msg.status.queue.length;
                 statusDrink.textContent = "";
                 statusOutlet.textContent = "";
             }
-
-            statusState.textContent = msg.status.makerState;
         }
+
         if (msg.user) {
             userDrinks.textContent = decimal(msg.user.drinks, 1);
             userBAC.textContent = decimal(msg.user.bac, 3);
@@ -420,7 +464,7 @@ class DrinkDetail extends HTMLElement {
             queuedDrink.ingredients[ingredient] = this.ingredients[ingredient];
         }
         queuedDrink.outlet = outlet;
-        if (userState == "INLINE" || userState == "FRONTLINE" || userState == "POURING") {
+        if (queuePosition >= 0) {
             statusDrink.textContent = queuedDrink.name;
             statusOutlet.textContent = queuedDrink.outlet;
         }
@@ -478,11 +522,12 @@ class DrinkDetail extends HTMLElement {
     }
 
     updateButtons() {
-        if (userState == "NOLINE" || userState == "OUTLINE" || userState == "POURING") {
+        
+        if (queuePosition < 0) {
             this.basementButton.textContent = "Add Basement";
             this.tubButton.textContent = "Add Hot Tub";
         }
-        else if (userState == "INLINE" || userState == "FRONTLINE") {
+        else if ((makerState == "QUEUED" || makerState == "CANCELLED" || makerState == "CLEANING") && queuePosition >= 0) {
             if (this.same && queuedDrink.outlet == 'basement') {
                 this.basementButton.textContent = "Remove Basement";
                 this.tubButton.textContent = "Change Hot Tub";
@@ -494,6 +539,13 @@ class DrinkDetail extends HTMLElement {
                 this.tubButton.textContent = "Change Hot Tub";
             }
         }
+        if (makerState == "POURING" && queuePosition == 0) {
+            this.basementButton.classList.add("grey");
+            this.tubButton.classList.add("grey");
+        }else{
+            this.basementButton.classList.remove("grey");
+            this.tubButton.classList.remove("grey");
+        }
     }
 
     detailClick(outlet) {
@@ -501,11 +553,11 @@ class DrinkDetail extends HTMLElement {
         if (this.empty) {
             return;
         }
-        if (userState == "NOLINE" || userState == "OUTLINE" || userState == "POURING") {
+        if (queuePosition < 0) {
             this.changeQueue(outlet);
             this.addQueue();
         }
-        else if (userState == "INLINE" || userState == "FRONTLINE") {
+        else if (makerState == "QUEUED" && queuePosition >= 0) {
             if (this.same && queuedDrink.outlet == outlet) {
                 this.removeQueue();
             } else {
@@ -654,7 +706,7 @@ customElements.define('ingredient-item', IngredientItem);
 
 
 function statusClick() {
-    if (userState == "FRONTLINE") {
+    if (makerState == "QUEUED" && queuePosition == 0) {
         let msg = {
             uuid: uuid,
             type: "pour",
@@ -663,7 +715,7 @@ function statusClick() {
             outlet: queuedDrink.outlet
         };
         socket.send(JSON.stringify(msg));
-    } else if (userState == "POURING") {
+    } else if (makerState == "POURING" && queuePosition == 0) {
         let msg = {
             uuid: uuid,
             type: "cancel"
@@ -745,7 +797,8 @@ var detailElems = {};
 detailElems['drinks'] = document.getElementById("detail-drinks");
 detailElems['ingredients'] = document.getElementById("detail-ingredients");
 
-var userState = "";
+var queuePosition = -1;
+var queueFront = false;
 var makerState = "";
 
 /////////////////////////////////////////
@@ -818,57 +871,23 @@ const themes = {
             'hsl(320, 100%, 20%)'
         ]
     },
-    /*
-    sunset: {
-        css:{
-            "--color-background": "hsl(240, 100%, 20%)",
-            "--color-panel": "hsl(0, 0%, 100%, 10%)",
-            "--color-pos": "hsl(50, 100%, 30%)",
-            "--color-neg": "hsl(270, 100%, 30%)",
-            "--color-a": "hsl(270, 100%, 40%)",
-            "--color-b": "hsl(320, 100%, 30%)",
-            "--color-c": "hsl(0, 100%, 30%)",
+    "dark vapor": {
+        css: {
+            "--color-background": "hsl(170, 100%, 0%)",
+            "--color-panel": "hsl(0, 0%, 0%, 35%)",
+            "--color-pos": "hsl(170, 100%, 30%)",
+            "--color-neg": "hsl(320, 100%, 30%)",
+            "--color-a": "hsl(320, 100%, 40%)",
+            "--color-b": "hsl(200, 100%, 30%)",
+            "--color-c": "hsl(290, 100%, 30%)",
         },
-        webgl: [
-            [51, 0, 102],
-            [102, 0, 75],
-            [102, 9, 0],
-            [102, 85, 0],
+        flares:[
+            'hsl(170, 100%, 20%)',
+            'hsl(220, 100%, 20%)',
+            'hsl(270, 100%, 20%)',
+            'hsl(320, 100%, 20%)'
         ]
     },
-    
-    starfield: {
-        css:{
-            "--color-background": "hsl(200, 100%, 20%)",
-            "--color-panel": "hsl(0, 0%, 100%, 10%)",
-            "--color-pos": "hsl(50, 100%, 30%)",
-            "--color-neg": "hsl(0, 100%, 30%)",
-            "--color-a": "hsl(12, 100%, 40%)",
-            "--color-b": "hsl(24, 100%, 30%)",
-            "--color-c": "hsl(36, 100%, 30%)",
-        },
-        webgl: [
-            [0, 51, 102],
-            [102, 0, 0],
-            [102, 43, 0],
-            [102, 85, 0],
-        ]
-    },
-    // starfield - red, yellow, orange, blue
-    // fog - grayscale
-    // sunset - red, orange, purple, blue
-    sunset: {
-        css:{
-            "--color-background": "hsl(240, 100%, 20%)",
-            "--color-panel": "hsl(0, 0%, 100%, 10%)",
-            "--color-pos": "hsl(50, 100%, 30%)",
-            "--color-neg": "hsl(270, 100%, 30%)",
-            "--color-a": "hsl(270, 100%, 40%)",
-            "--color-b": "hsl(320, 100%, 30%)",
-            "--color-c": "hsl(0, 100%, 30%)",
-        }
-    },
-    */
     fog: {
         css: {
             "--color-background": "hsl(0, 0%, 0%)",
@@ -897,14 +916,19 @@ for (let x in themes) {
     themeList.append(themeButtons[x]);
 }
 
+const windowWidth = window.innerWidth;
+const windowHeight = window.innerHeight;
+
 var background = document.getElementById("background");
-var flareSize = window.innerWidth * 0.8;
-var flares = background.getElementsByClassName("flare");
-for(let i=0; i<flares.length; i++){
-    flares[i].style.width = flareSize+"px";
-    flares[i].style.height = flareSize+"px";
-    flares[i].style.top = (-flareSize*2.5 + Math.random()*window.innerHeight)+"px";
-    flares[i].style.left = (-flareSize*0.5 + Math.random()*window.innerWidth)+"px";
+var flareSize = Math.min(windowWidth, windowHeight) * 0.8;
+for(let i=0; i<20; i++){
+    let flare = document.createElement("div");
+    flare.classList.add('flare');
+    flare.style.width = flareSize+"px";
+    flare.style.height = flareSize+"px";
+    flare.style.top = (-flareSize*2.5 + Math.random()*window.innerHeight)+"px";
+    flare.style.left = (-flareSize*0.5 + Math.random()*window.innerWidth)+"px";
+    background.appendChild(flare);
 }
 
 function setTheme(x, store) {
@@ -916,6 +940,8 @@ function setTheme(x, store) {
     for (let prop in themes[x].css) {
         document.documentElement.style.setProperty(prop, themes[x].css[prop]);
     }
+
+    let flares = background.getElementsByClassName("flare");
 
     for(let i=0; i<flares.length; i++){
         flares[i].style.setProperty("box-shadow", "0 "+flareSize*2+"px "+flareSize*0.5+"px " + themes[x].flares[Math.floor(Math.random()*themes[x].flares.length)]);
@@ -948,7 +974,8 @@ var statusButton = document.getElementById("status-button");
 statusButton.onclick = statusClick;
 
 var statusTimer = null;
-var statusTime = 0;
+var statusProgress = 0;
+var statusTotal = 0;
 
 var queuedDrink = {
     name: "",
@@ -964,6 +991,7 @@ function pageScrolled() {
     let scroll = pageView.scrollLeft;
     let x = pageView.scrollLeft / windowWidth * 100;
     tabBar.style.transform = "translateX(" + x + "%)";
+    //background.style.transform = "translateX(" + -x*0.2 + "%)";
 
     if (scroll < windowWidth * 0.5) {
         if (currentPage != 0) {
@@ -1014,9 +1042,6 @@ if (uuid == null) {
     console.log("new user: " + uuid);
 }
 
-const windowWidth = window.innerWidth;
-const windowHeight = window.innerHeight;
-
 const smallVH = windowHeight * 0.01;
 const bigVH = document.getElementById('ruler').clientHeight * 0.02;
 
@@ -1025,9 +1050,9 @@ document.documentElement.style.setProperty('--vh', (windowHeight * 0.01) + "px")
 socketInit();
 
 window.oncontextmenu = function(event) {
-    event.preventDefault();
-    event.stopPropagation();
-    return false;
+    // event.preventDefault();
+    // event.stopPropagation();
+    // return false;
 };
 
 // background.style.transform = 'translateX('+25+'vw)';

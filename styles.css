@@ -26,6 +26,7 @@ body {
     font-family: 'Roboto', sans-serif;
     font-size: 0;
     color: white;
+    background-color: black;
 }
 
 #background{
@@ -104,8 +105,10 @@ body {
     overflow-y: hidden;
     scroll-behavior: smooth;
     scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
     -ms-overflow-style: none;
     scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
 }
 
 #page-view::-webkit-scrollbar {
@@ -675,6 +678,7 @@ drink-item {
 .tub-button {
     left: 5%;
     background-color: var(--color-b);
+    opacity: 25%;
 }
 
 .basement-button {
@@ -791,18 +795,22 @@ drink-item {
     width: 100%;
     height: 5%;
     transform-origin: 0% 50%;
-    transition: transform 1000ms linear;
+    transition: transform linear;
     will-change: transform, opacity;
 }
 
-.bar-timer {
+.bar-queued {
     animation: flash 200ms 0s infinite;
     animation-direction: alternate;
     background-color: var(--color-pos);
 }
 
-.bar-progress {
+.bar-pour {
     background-color: var(--color-a);
+}
+
+.bar-clean {
+    background-color: var(--color-b);
 }
 
 .volume-label {
@@ -937,6 +945,16 @@ drink-item {
 
 /* Animation Keyframes*/
 @keyframes flash {
+    from {
+        opacity: 100%;
+    }
+
+    to {
+        opacity: 50%;
+    }
+}
+
+@keyframes strobe {
     from {
         opacity: 100%;
     }
