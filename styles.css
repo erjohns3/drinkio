@@ -853,8 +853,8 @@ drink-item {
     position: absolute;
     top: 50%;
     left: 36%;
-    width: 28%;
-    height: 4%;
+    width: 35%;
+    height: 5%;
     line-height: 140%;
     font-size: 2.5vh;
     overflow: hidden;
@@ -865,8 +865,8 @@ drink-item {
     position: absolute;
     top: 65%;
     left: 31%;
-    width: 38%;
-    height: 4%;
+    width: 45%;
+    height: 5%;
     line-height: 140%;
     font-size: 2.5vh;
     overflow: hidden;
@@ -884,16 +884,6 @@ drink-item {
     border-radius: 2vh;
 }
 
-.alcohol-slider::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 4vh;
-    height: 4vh;
-    background: var(--color-pos);
-    border-radius: 2vh;
-    cursor: pointer;
-}
-
 .nonalcohol-slider {
     position: absolute;
     top: 70%;
@@ -905,7 +895,7 @@ drink-item {
     border-radius: 2vh;
 }
 
-.nonalcohol-slider::-webkit-slider-thumb {
+.slider::-webkit-slider-thumb{
     -webkit-appearance: none;
     appearance: none;
     width: 4vh;
@@ -913,6 +903,28 @@ drink-item {
     background: var(--color-pos);
     border-radius: 2vh;
     cursor: pointer;
+    border: none;
+}
+
+.slider::-moz-range-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 4vh;
+    height: 4vh;
+    background: var(--color-pos);
+    border-radius: 2vh;
+    cursor: pointer;
+    border: none;
+}
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+input[type=number] {
+    -moz-appearance: textfield;
 }
 
 .shrunk {

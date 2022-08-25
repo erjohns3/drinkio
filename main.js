@@ -935,8 +935,12 @@ function setTheme(x, store) {
     for (let i in themeButtons) {
         themeButtons[i].classList.remove('active');
     }
-    themeButtons[x].classList.add('active');
+    if(themes[x] == null){
+        x = Object.keys(themes)[0];
+    }
 
+    themeButtons[x].classList.add('active');
+    
     for (let prop in themes[x].css) {
         document.documentElement.style.setProperty(prop, themes[x].css[prop]);
     }
