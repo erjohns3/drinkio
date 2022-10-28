@@ -58,7 +58,7 @@
 		"whiskey": 1.5,
 		"lemon juice": 1.0,
 		"simple syrup": 0.5, 
-		"club soda": 1.0
+		"sprite": 1.0
 	},
 	"Aviation": {
 		"gin": 2,
@@ -107,9 +107,9 @@
 		"coke": 3,
 		"dark rum": 3
 	},
-	"Gin and Tonic": {
+	"Gin and Juice": {
 		"gin": 2,
-		"tonic water": 4
+		"sprite": 4
 	},
 	"Dark 'n' Stormy": {
 		"dark rum": 2.0,
@@ -175,7 +175,7 @@
 		"gin": 1.5,
 		"lemon juice": 1.0,
 		"simple syrup": 0.3,
-		"club soda": 2.7
+		"sprite": 2.7
 	},
 	"Black Russian": {
 		"vodka": 1.7,
@@ -194,13 +194,13 @@
 		"gin": 1.5,
 		"lemon juice": 1.0,
 		"simple syrup": 0.5,
-		"club soda": 2.0
+		"sprite": 2.0
 	},
 	"Phil Collins": {
 		"fireball": 1.5,
 		"lemon juice": 1.0,
 		"simple syrup": 0.5,
-		"club soda": 2.0
+		"sprite": 2.0
 	},
 	"Creek Water": {
 		"tequila": 0.3, 
