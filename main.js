@@ -607,6 +607,8 @@ class IngredientItem extends HTMLElement {
         this.name = name;
         this.empty = false;
         this.volume = 0;
+        this.port = ingredients[name].port;
+        this.abv = ingredients[name].abv;
 
         this.nameElem = this.querySelector(".ingredient-name");
         this.nameElem.textContent = this.name;
@@ -620,6 +622,9 @@ class IngredientItem extends HTMLElement {
 
         this.plus.onclick = this.ingredientPlus.bind(this);
         this.minus.onclick = this.ingredientMinus.bind(this);
+
+        this.querySelector(".ingredient-port").textContent = "Port: " + this.port;
+        this.querySelector(".ingredient-abv").textContent = "ABV: " + decimal(this.abv*100, 0) + "%";
 
         // this.plus.addEventListener('touchstart', ()=>{
         //     this.ingredientPlus();

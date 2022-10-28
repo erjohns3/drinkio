@@ -432,7 +432,7 @@ ingredient-item {
     position: absolute;
     /* width: 40%; */
     height: 5vh;
-    top: 2.5vh;
+    top: 1.5vh;
     left: 5%;
     line-height: 2;
     font-size: 2.5vh;
@@ -440,6 +440,26 @@ ingredient-item {
 
 .ingredient-name:active{
     transform: scale(0.97);
+}
+
+.ingredient-port {
+    position: absolute;
+    height: 1.5vh;
+    top: 6vh;
+    left: 20%;
+    line-height: 1;
+    font-size: 1.5vh;
+    color: hsla(0, 0%, 100%, 0.6);
+}
+
+.ingredient-abv {
+    position: absolute;
+    height: 1.5vh;
+    top: 6vh;
+    left: 5%;
+    line-height: 1;
+    font-size: 1.5vh;
+    color: hsla(0, 0%, 100%, 0.6);
 }
 
 .ingredient-volume {
