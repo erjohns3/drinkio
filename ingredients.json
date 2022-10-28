@@ -11,7 +11,7 @@
   },
   "tequila": {
     "port": 9,
-    "empty": false,
+    "empty": true,
     "abv": 0.4
   },
   "kahlua": {
@@ -39,7 +39,7 @@
     "empty": false,
     "abv": 0.0
   },
-  "gingerale": {
+  "simple syrup": {
     "port": 15,
     "empty": false,
     "abv": 0.0
@@ -66,12 +66,12 @@
   },
   "orange juice": {
     "port": 20,
-    "empty": false,
+    "empty": true,
     "abv": 0.0
   },
   "fireball": {
     "port": 21,
-    "empty": false,
+    "empty": true,
     "abv": 0.33
   },
   "dark rum": {
@@ -109,16 +109,6 @@
     "empty": true,
     "abv": 0.17
   },
-  "club soda": {
-    "port": 29,
-    "empty": true,
-    "abv": 0.0
-  },
-  "tonic water": {
-    "port": 30,
-    "empty": true,
-    "abv": 0.0
-  },
   "agave syrup": {
     "port": 31,
     "empty": false,
@@ -129,24 +119,24 @@
     "empty": true,
     "abv": 0.2
   },
-  "simple syrup": {
-    "port": 33,
-    "empty": false,
-    "abv": 0.0
-  },
   "blue curacao": {
     "port": 34,
-    "empty": true,
-    "abv": 0.15
+    "empty": false,
+    "abv": 0.2
   },
   "triple sec": {
     "port": 35,
     "empty": false,
     "abv": 0.15
   },
+  "gingerale": {
+    "port": 36,
+    "empty": true,
+    "abv": 0.0
+  },
   "ginger beer": {
     "port": 36,
-    "empty": false,
+    "empty": true,
     "abv": 0.05
   },
   "amaretto": {
