@@ -95,8 +95,6 @@ class AsyncTimer:
     def cancel(self):
         self._task.cancel()
 
-state_lock = threading.Lock()
-config_lock = threading.Lock()
 connection_list = []
 queue = []
 users = {}
@@ -150,8 +148,7 @@ save_ingredients = False
 save_users = False
 
 def echo(pin, level, tick):
-    global trigger_start
-    global cup
+    global trigger_start, cup
     if level == 1:
         trigger_start = tick
     elif level == 0:
@@ -311,12 +308,8 @@ with open(path.join(drink_io_folder, 'ports.json'), 'r') as f:
     ports = json.loads(f.read())
 
 def load_config():
-    config_lock.acquire()
 
-    global drinks
-    global ingredients
-    global songs
-    global users
+    global drinks, ingredients, songs, users
 
     with open(path.join(drink_io_folder, 'ingredients.json'), 'r') as f:
         ingredients = json.loads(f.read())
@@ -329,8 +322,6 @@ def load_config():
 
     with open(path.join(drink_io_folder, 'users.json'), 'r') as f:
         users = json.loads(f.read())
-
-    config_lock.release()
 
 # helper functions
     
@@ -373,17 +364,16 @@ def save_ingredients_safe():
 
 
 class MyWatchdogMonitor(FileSystemEventHandler):
-    def __init__(self, _config_lock, f_load_config_from_files):
+    def __init__(self, f_load_config_from_files):
         self.file_to_watch = 'ingredients.json'
-        self.config_lock = _config_lock
         self.f_load_config_from_files = f_load_config_from_files
         
     def on_modified(self, event):
         if event.src_path.endswith(self.file_to_watch):
             print('{} has been changed, refreshing config with up to date values'.format(self.file_to_watch), flush=True)
-            self.f_load_config_from_files(self.config_lock)
+            self.f_load_config_from_files()
 
-#event_handler = MyWatchdogMonitor(config_lock, load_config_from_files)
+#event_handler = MyWatchdogMonitor(load_config_from_files)
 #observer = Observer()
 #observer.schedule(event_handler, path=drink_io_folder, recursive=False)
 #observer.start()
@@ -392,7 +382,6 @@ load_config()
 sort_ingredients()
 save_ingredients_file()
 
-cancel_lock = threading.Lock()
 cancel_pour = False
 
 clean = {
@@ -402,13 +391,10 @@ clean = {
 async def check_cancel():
     if pi is None:
         return False
-    global cancel_pour
-    global tilt_curr
+    global cancel_pour, tilt_curr
 
-    cancel_lock.acquire()
     if cancel_pour:
         cancel_pour = False
-        cancel_lock.release()
         
         while tilt_curr != TILT_UP:
             tilt_curr = max(tilt_curr - (TILT_UP_SPEED * TILT_PERIOD), TILT_UP)
@@ -422,7 +408,6 @@ async def check_cancel():
         pi.write(ENABLE_PIN, 1)
         
         return True
-    cancel_lock.release()
     return False
 
 async def pour_drink(drink, outlet):
@@ -445,11 +430,9 @@ async def pour_drink(drink, outlet):
         for ingredient in drink:
             if await check_cancel(): return
             if drink[ingredient] <= 0: continue
-            config_lock.acquire()
             pan_goal = ports[ingredients[ingredient]["port"]]
             print("Ingredient: {}, Angle: {}, Amount: {}".format(ingredient, ports[ingredients[ingredient]["port"]], drink[ingredient]), flush=True)
             print("pan align: {} -> {}".format(pan_curr, pan_goal), flush=True)
-            config_lock.release()
 
             await asyncio.sleep(1)
             pause = 2
@@ -505,13 +488,9 @@ async def pour_drink(drink, outlet):
 
             if flow_ticks < flow_min:
                 print("ingredient empty", flush=True)
-                config_lock.acquire()
                 ingredients[ingredient]["empty"] = True
                 save_ingredients_safe()
-                config_lock.release()
-                state_lock.acquire()
                 await broadcast_config()
-                state_lock.release()
 
         await asyncio.sleep(clear_time[outlet])
         pi.set_PWM_dutycycle(PUMP_PIN, 0)
@@ -561,10 +540,8 @@ async def pour_cycle(drink_name, ingredient_list, outlet):
     print("pour drink:", flush=True)
     print(ingredient_list, flush=True)
 
-    state_lock.acquire()
     estimate_time(ingredient_list, outlet)
     await set_state(State.POURING)
-    state_lock.release()
 
     await pour_drink(ingredient_list, outlet)
     #await asyncio.sleep(10)
@@ -572,9 +549,7 @@ async def pour_cycle(drink_name, ingredient_list, outlet):
     song.stop()
 
     if dirty:
-        state_lock.acquire()
         await set_state(State.FINISHED)
-        state_lock.release()
 
         if outlet == 'basement':
             print("waiting for cup remove...")
@@ -587,15 +562,11 @@ async def pour_cycle(drink_name, ingredient_list, outlet):
                 
             print("cup removed")
 
-        cancel_lock.acquire()
         cancel_pour = False
-        cancel_lock.release()
 
-        state_lock.acquire()
         estimate_time(clean, outlet)
         await set_state(State.CLEANING)
         queue[0] = "cleaning"
-        state_lock.release()
 
         print("pour clean:")
         print(clean, flush=True)
@@ -604,9 +575,7 @@ async def pour_cycle(drink_name, ingredient_list, outlet):
 
         dirty = False
 
-    state_lock.acquire()
     await state_reset()
-    state_lock.release()
 
 #################################################
 
@@ -646,9 +615,7 @@ async def ready_start():
 
 
 async def ready_end():
-    state_lock.acquire()
     await state_reset()
-    state_lock.release()
 
 async def state_reset():
     global queue
@@ -725,13 +692,11 @@ async def broadcast_status():
 
 async def broadcast_config():
     for connection in connection_list:
-        config_lock.acquire()
         message = {
             'drinks': drinks,
             'ingredients': ingredients
         }
         dump = json.dumps(message)
-        config_lock.release()
         try:
             await connection['socket'].send(dump)
         except:
@@ -775,7 +740,6 @@ async def unwatched():
 async def init(websocket, path):
     global state, queue, ready_timer, cancel_pour, ingredients, watchers, save_ingredients, save_users
 
-    state_lock.acquire()
     # if len(connection_list) == 0:
     #     print("first user on")
     
@@ -785,15 +749,12 @@ async def init(websocket, path):
     # print("watchers: " + str(watchers))
     if watchers == 1:
         await watched()
-    state_lock.release()
     
-    config_lock.acquire()
     message = {
         'drinks': drinks,
         'ingredients': ingredients
     }
     dump = json.dumps(message)
-    config_lock.release()
     try:
         await websocket.send(dump)
     except:
@@ -803,7 +764,6 @@ async def init(websocket, path):
             msg_string = await websocket.recv()
         except:
             print("socket recv FAILED - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
-            state_lock.acquire()
             i=0
             while i < len(connection_list):
                 if connection_list[i]['socket'] == websocket:
@@ -817,12 +777,10 @@ async def init(websocket, path):
                     connection_list.pop(i)
                     break
                 i += 1
-            state_lock.release()
             break
         # print("socket recv - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
         msg = json.loads(msg_string)
         # print(msg, flush=True)
-        state_lock.acquire()
         if 'type' in msg and 'uuid' in msg:
             if msg['type'] == "query":
                 for connection in connection_list:
@@ -880,10 +838,8 @@ async def init(websocket, path):
                 elif msg['type'] == "ingredient" and 'ingredient' in msg and 'empty' in msg:
                     if users[msg['uuid']]['admin']:
                         print(msg['ingredient'] + " empty: "+msg['uuid'], flush=True)
-                        config_lock.acquire()
                         ingredients[msg['ingredient']]["empty"] = msg['empty']
                         save_ingredients_safe()
-                        config_lock.release()
                         await broadcast_config()                    
 
                 elif msg['type'] == "queue":
@@ -935,12 +891,10 @@ async def init(websocket, path):
                     if pour:
                         full = True
                         alcohol = 0
-                        config_lock.acquire()
                         for ingredient in msg['ingredients']:
                             alcohol += msg['ingredients'][ingredient] * ingredients[ingredient]['abv'] / 0.6
                             if ingredients[ingredient]["empty"]:
                                 full = False
-                        config_lock.release()
                         if full:
                             tracking.DB.record_pour(msg['uuid'], msg['name'], msg['ingredients'])
                             # await set_state(State.POURING)
@@ -950,13 +904,10 @@ async def init(websocket, path):
 
                 elif msg['type'] == "cancel":
                     if state == State.POURING and queue[0] == msg['uuid']:
-                        cancel_lock.acquire()
                         cancel_pour = True
-                        cancel_lock.release()
                         queue[0] = "cancelled"
                         await set_state(State.CANCELLING)
 
-        state_lock.release()
     
 
 parser = argparse.ArgumentParser()
