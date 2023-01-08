@@ -525,16 +525,16 @@ async def pour_cycle(drink_name, ingredient_list, outlet):
     global cancel_pour, song, video_once, cup, dirty
 
     #################################
-    song.stop()
-    print(songs, flush=True)
     print(drink_name, flush=True)
-    if drink_name in songs:
-        song = vlc.MediaPlayer("songs/"+songs[drink_name]+".mp4")
-        print("playing custom", flush=True)
-    else:
-        song = vlc.MediaPlayer("songs/luigi.mp4")
-        print("playing default", flush=True)
-    song.play()
+    # song.stop()
+    # print(songs, flush=True)
+    # if drink_name in songs:
+    #     song = vlc.MediaPlayer("songs/"+songs[drink_name]+".mp4")
+    #     print("playing custom", flush=True)
+    # else:
+    #     song = vlc.MediaPlayer("songs/luigi.mp4")
+    #     print("playing default", flush=True)
+    # song.play()
     ##############################
 
     print("pour drink:", flush=True)
@@ -546,7 +546,7 @@ async def pour_cycle(drink_name, ingredient_list, outlet):
     await pour_drink(ingredient_list, outlet)
     #await asyncio.sleep(10)
     print("drink done", flush=True)
-    song.stop()
+    #song.stop()
 
     if dirty:
         await set_state(State.FINISHED)
@@ -744,7 +744,7 @@ async def init(websocket, path):
     #     print("first user on")
     
     connection_list.append({'socket': websocket, 'uuid': False, 'watching': True})
-    # print("init - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
+    print("init - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
     watchers += 1
     # print("watchers: " + str(watchers))
     if watchers == 1:
@@ -781,12 +781,13 @@ async def init(websocket, path):
         # print("socket recv - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
         msg = json.loads(msg_string)
         # print(msg, flush=True)
-        if 'type' in msg and 'uuid' in msg:
+        if 'type' in msg and 'uuid' in msg and 'agent' in msg:
             if msg['type'] == "query":
                 for connection in connection_list:
                     if connection['socket'] == websocket:
                         if msg['uuid'] in users:
                             print("existing user: " + users[msg['uuid']]['name'])
+                            users[msg['uuid']]['agent'] = msg['agent']
                             await send_user(websocket, msg['uuid'])
                         else:
                             print("new user")
@@ -795,8 +796,10 @@ async def init(websocket, path):
                                 'weight': 0,
                                 'sex': "",
                                 'drinks': [],
-                                'admin': False
+                                'admin': False,
+                                'agent': msg['agent']
                             }
+                        print(f"Agent: {users[msg['uuid']]['agent']}")
                         connection['uuid'] = msg['uuid']
                         break
                 await send_status(websocket, msg['uuid'])

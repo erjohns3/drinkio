@@ -29,7 +29,8 @@ function socketInit() {
 
         let query = {
             uuid: uuid,
-            type: "query"
+            type: "query",
+            agent: navigator.userAgent
         };
         socket.send(JSON.stringify(query));
 
