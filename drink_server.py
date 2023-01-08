@@ -778,11 +778,16 @@ async def init(websocket, path):
                     break
                 i += 1
             break
+        try:
+            msg = json.loads(msg_string)
+        except:
+            print('NOT JSON: SKIP')
+            print(f'msg string: {msg_string}', flush=True)
+            continue
         # print("socket recv - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
-        msg = json.loads(msg_string)
         # print(msg, flush=True)
-        if 'type' in msg and 'uuid' in msg and 'agent' in msg:
-            if msg['type'] == "query":
+        if 'type' in msg and 'uuid' in msg:
+            if msg['type'] == "query"  and 'agent' in msg:
                 for connection in connection_list:
                     if connection['socket'] == websocket:
                         if msg['uuid'] in users:
@@ -835,8 +840,8 @@ async def init(websocket, path):
                     users[msg['uuid']]['weight'] = weight
                     users[msg['uuid']]['sex'] = msg['sex']
                     await send_user(websocket, msg['uuid'])
+                    print(msg, flush=True)
                     save_users_safe()
-                    print(msg)
 
                 elif msg['type'] == "ingredient" and 'ingredient' in msg and 'empty' in msg:
                     if users[msg['uuid']]['admin']:
