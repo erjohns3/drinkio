@@ -587,7 +587,7 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         http.server.SimpleHTTPRequestHandler.end_headers(self)
         
 
-PORT = 8000
+PORT = 443
 Handler = http.server.SimpleHTTPRequestHandler
 
 def http_server(testing=False):
