@@ -66,8 +66,8 @@ function socketInit() {
         socketAttempts++;
     }
 
-    socket.onerror = function () {
-        console.log("socket error");
+    socket.onerror = function (event) {
+        console.log("socket error", event);
         socket.close();
     }
 
