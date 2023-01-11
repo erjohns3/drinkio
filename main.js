@@ -22,7 +22,7 @@ function visibility() {
 function socketInit() {
     console.log("socket init");
 
-    socket = new WebSocket("wss://" + location.hostname + ":443");
+    socket = new WebSocket("wss://" + location.hostname + ":8765");
 
     socket.onopen = function () {
         console.log("socket open");
