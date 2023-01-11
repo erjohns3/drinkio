@@ -587,7 +587,7 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         http.server.SimpleHTTPRequestHandler.end_headers(self)
         
 
-PORT = 443
+PORT = 8000
 Handler = http.server.SimpleHTTPRequestHandler
 
 def http_server(testing=False):
@@ -939,7 +939,7 @@ import ssl
 async def start_async():
     ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 
-    start_server = await websockets.serve(init, "0.0.0.0", 8765, ssl=ssl_context)
+    start_server = await websockets.serve(init, "0.0.0.0", 443, ssl=ssl_context)
     asyncio.create_task(light())
     await start_server.wait_closed()
 
