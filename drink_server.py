@@ -787,12 +787,16 @@ async def init(websocket, path):
         # print("socket recv - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
         # print(msg, flush=True)
         if 'type' in msg and 'uuid' in msg:
-            if msg['type'] == "query"  and 'agent' in msg:
+            if msg['type'] == "query":
+                if 'agent' in msg:
+                    agent = msg['agent']
+                else:
+                    agent = 'unknown'
                 for connection in connection_list:
                     if connection['socket'] == websocket:
                         if msg['uuid'] in users:
                             print("existing user: " + users[msg['uuid']]['name'])
-                            users[msg['uuid']]['agent'] = msg['agent']
+                            users[msg['uuid']]['agent'] = agent
                             await send_user(websocket, msg['uuid'])
                         else:
                             print("new user")
@@ -802,7 +806,7 @@ async def init(websocket, path):
                                 'sex': "",
                                 'drinks': [],
                                 'admin': False,
-                                'agent': msg['agent']
+                                'agent': agent
                             }
                         print(f"Agent: {users[msg['uuid']]['agent']}")
                         connection['uuid'] = msg['uuid']
