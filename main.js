@@ -926,16 +926,7 @@ const windowWidth = window.innerWidth;
 const windowHeight = window.innerHeight;
 
 var background = document.getElementById("background");
-var flareSize = Math.min(windowWidth, windowHeight) * 0.8;
-for(let i=0; i<20; i++){
-    let flare = document.createElement("div");
-    flare.classList.add('flare');
-    flare.style.width = flareSize+"px";
-    flare.style.height = flareSize+"px";
-    flare.style.top = (-flareSize*2.5 + Math.random()*window.innerHeight)+"px";
-    flare.style.left = (-flareSize*0.5 + Math.random()*window.innerWidth)+"px";
-    background.appendChild(flare);
-}
+var flareSize = 0;
 
 function setTheme(x, store) {
     for (let i in themeButtons) {
@@ -967,7 +958,7 @@ if (theme == null) {
     theme = "vapor";
     localStorage.setItem('theme', theme);
 }
-setTheme(theme, false);
+
 
 ////////////////////////////////////////////////////////////////
 
@@ -1057,7 +1048,22 @@ const bigVH = document.getElementById('ruler').clientHeight * 0.02;
 
 document.documentElement.style.setProperty('--vh', (windowHeight * 0.01) + "px");
 
-socketInit();
+window.onload = (event) => {
+    flareSize = Math.min(windowWidth, windowHeight) * 0.8;
+    for(let i=0; i<20; i++){
+        let flare = document.createElement("div");
+        flare.classList.add('flare');
+        flare.style.width = flareSize+"px";
+        flare.style.height = flareSize+"px";
+        flare.style.top = (-flareSize*2.5 + Math.random()*window.innerHeight)+"px";
+        flare.style.left = (-flareSize*0.5 + Math.random()*window.innerWidth)+"px";
+        background.appendChild(flare);
+    }
+
+    setTheme(theme, false);
+
+    socketInit();
+};
 
 window.oncontextmenu = function(event) {
     // event.preventDefault();

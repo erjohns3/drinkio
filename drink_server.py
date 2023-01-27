@@ -337,13 +337,13 @@ def sort_ingredients():
 def save_ingredients_file():
     print("----save ingredients start----", flush=True)
     with open(path.join(drink_io_folder, 'ingredients.json'), 'w') as f:
-        json.dump(ingredients, f, indent=2)
+        json.dump(ingredients, f, indent=4)
         print("----save ingredients done----", flush=True)
 
 def save_users_file():
     print("----save user start----", flush=True)
     with open(path.join(drink_io_folder, 'users.json'), 'w') as f:
-        json.dump(users, f, indent=2)
+        json.dump(users, f, indent=4)
         print("----save user done----", flush=True)
 
 def save_users_safe():
