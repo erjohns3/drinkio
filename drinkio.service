@@ -1,0 +1,13 @@
+[Unit]
+Description=Drinkio Service
+After=network-online.target pigpiod.service
+
+[Service]
+Type=idle
+Restart=always
+RestartSec=10s
+WorkingDirectory=/home/pi/git/drinkio
+ExecStart=python3 /home/pi/git/drinkio/drink_server.py
+
+[Install]
+WantedBy=default.target
