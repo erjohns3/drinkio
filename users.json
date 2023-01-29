@@ -10,8 +10,50 @@
     "name": "Eric Phone",
     "weight": 165.0,
     "sex": "male",
-    "drinks": [],
-    "admin": true
+    "drinks": [
+      {
+        "amount": 1.0583333333333331,
+        "time": 1674261887.8788538
+      },
+      {
+        "amount": 1.0583333333333331,
+        "time": 1674270319.9496205
+      },
+      {
+        "amount": 0.0,
+        "time": 1674270616.659366
+      },
+      {
+        "amount": 0,
+        "time": 1674272978.0627723
+      },
+      {
+        "amount": 1.3333333333333335,
+        "time": 1674273015.3212364
+      },
+      {
+        "amount": 1.0000000000000002,
+        "time": 1674273246.2991319
+      },
+      {
+        "amount": 1.0583333333333331,
+        "time": 1674274677.8279042
+      },
+      {
+        "amount": 1.0583333333333331,
+        "time": 1674277047.8808541
+      },
+      {
+        "amount": 1.0583333333333331,
+        "time": 1674278035.081772
+      },
+      {
+        "amount": 1.1333333333333335,
+        "time": 1674278873.6707935
+      }
+    ],
+    "admin": true,
+    "agent": "Mozilla/5.0 (Linux; Android 13; Pixel 6a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Mobile Safari/537.36"
   },
   "33243fd2-c859-f6e5-505f-ba1fa3e377": {
     "name": "",
@@ -22,9 +64,391 @@
   },
   "bc722950-90be-7e90-e0b-53b09522c56d": {
     "name": "Andrew",
-    "weight": 0.0,
+    "weight": 180.0,
     "sex": "male",
+    "drinks": [
+      {
+        "amount": 0.9750000000000001,
+        "time": 1674261540.193798
+      },
+      {
+        "amount": 1.0000000000000002,
+        "time": 1674270763.0197785
+      },
+      {
+        "amount": 1.0333333333333334,
+        "time": 1674277209.2400033
+      },
+      {
+        "amount": 1.0000000000000002,
+        "time": 1674277573.7588322
+      }
+    ],
+    "admin": true,
+    "agent": "Mozilla/5.0 (Linux; Android 13; Pixel 5a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Mobile Safari/537.36"
+  },
+  "5fffd067-742f-1044-afe7-6095d61bfb68": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
     "drinks": [],
-    "admin": true
+    "admin": false,
+    "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36"
+  },
+  "c09db47f-c95c-b0d5-f876-6a91c49f872d": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [],
+    "admin": false,
+    "agent": "Mozilla/5.0 (Android 13; Mobile; rv:109.0) Gecko/109.0 Firefox/109.0"
+  },
+  "c35a34a4-f731-5eac-377-ac9889ae41bc": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [
+      {
+        "amount": 0.2,
+        "time": 1674262127.9932716
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/109.0.5414.83 Mobile/15E148 Safari/604.1"
+  },
+  "5172bcd-8060-674b-436a-7223b56e8115": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [
+      {
+        "amount": 1.0333333333333334,
+        "time": 1674278367.5936573
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_6_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6.1 Mobile/15E148 Safari/604.1"
+  },
+  "66d6aa5c-23e8-13db-1511-3e95eceaadf2": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [
+      {
+        "amount": 1.7499999999999998,
+        "time": 1674267413.3714175
+      },
+      {
+        "amount": 0.55,
+        "time": 1674275777.6716287
+      },
+      {
+        "amount": 0.0,
+        "time": 1674275873.7132232
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.5 Mobile/15E148 Safari/604.1"
+  },
+  "6ae4db11-bbf9-44cf-953-3b8b16ead692": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [
+      {
+        "amount": 1.7000000000000002,
+        "time": 1674268975.1230924
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (Linux; Android 13; SM-G986U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Mobile Safari/537.36"
+  },
+  "ddd936f-5f10-e25b-b9d5-d6f248bd8ae2": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [
+      {
+        "amount": 1.0000000000000002,
+        "time": 1674269684.5607
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 14_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.1.1 Mobile/15E148 Safari/604.1"
+  },
+  "f5e4647-cc8b-75f-6e79-645c2bf35b5": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/109.0.5414.83 Mobile/15E148 Safari/604.1"
+  },
+  "4236e9a-fa72-1174-9c8e-2b7ae57acc3": {
+    "name": "",
+    "weight": 195.0,
+    "sex": "male",
+    "drinks": [
+      {
+        "amount": 2.0000000000000004,
+        "time": 1674269932.3745596
+      },
+      {
+        "amount": 1.0000000000000002,
+        "time": 1674275189.3474627
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_1_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.1 Mobile/15E148 Safari/604.1"
+  },
+  "46651df3-d337-b25-51cb-a31475f2ca1": {
+    "name": "Joner",
+    "weight": 180.0,
+    "sex": "male",
+    "drinks": [
+      {
+        "amount": 1.1333333333333335,
+        "time": 1674271349.2844827
+      },
+      {
+        "amount": 2.1875000000000004,
+        "time": 1674272079.7541611
+      },
+      {
+        "amount": 1.5,
+        "time": 1674274001.0907185
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_1_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.1 Mobile/15E148 Safari/604.1"
+  },
+  "9d8abf6-aa37-b8ef-c3ee-c2a1d750c9c6": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [
+      {
+        "amount": 0.0,
+        "time": 1674272289.9561243
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_1_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.1 Mobile/15E148 Safari/604.1"
+  },
+  "d79594e8-7c33-57f2-21c2-90cca49242": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [
+      {
+        "amount": 1.4583333333333335,
+        "time": 1674275578.363827
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.2 Mobile/15E148 Safari/604.1"
+  },
+  "fa719b93-9f14-26d3-ff23-de115ef29354": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [
+      {
+        "amount": 0.9750000000000001,
+        "time": 1674272592.6238325
+      },
+      {
+        "amount": 1.3333333333333335,
+        "time": 1674278980.7142866
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_6_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6.1 Mobile/15E148 Safari/604.1"
+  },
+  "3aed26f5-baac-1ba-5270-7dc61ae6d1b5": {
+    "name": "Ragone",
+    "weight": 175.0,
+    "sex": "male",
+    "drinks": [
+      {
+        "amount": 1.1333333333333335,
+        "time": 1674272719.6058903
+      },
+      {
+        "amount": 1.1333333333333335,
+        "time": 1674274131.1110356
+      },
+      {
+        "amount": 0.0,
+        "time": 1674275087.0665307
+      },
+      {
+        "amount": 1.1333333333333335,
+        "time": 1674275310.8108072
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.2 Mobile/15E148 Safari/604.1"
+  },
+  "b9479b1-eda1-6a1-bd6d-16e139b1799a": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [
+      {
+        "amount": 1.3333333333333335,
+        "time": 1674272883.4368606
+      },
+      {
+        "amount": 1.416666666666667,
+        "time": 1674274807.337159
+      },
+      {
+        "amount": 1.3333333333333335,
+        "time": 1674276025.884839
+      },
+      {
+        "amount": 1.1333333333333335,
+        "time": 1674277855.5934277
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.2 Mobile/15E148 Safari/604.1"
+  },
+  "d8e0c53d-637-196c-b08-7451505c5c97": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [
+      {
+        "amount": 1.9500000000000002,
+        "time": 1674273459.2317524
+      },
+      {
+        "amount": 1.2187500000000002,
+        "time": 1674273640.5313184
+      },
+      {
+        "amount": 1.5,
+        "time": 1674273831.173703
+      },
+      {
+        "amount": 1.25,
+        "time": 1674274248.7699578
+      },
+      {
+        "amount": 1.4625,
+        "time": 1674276600.251762
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_6_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6.1 Mobile/15E148 Safari/604.1"
+  },
+  "85a641c6-d4e-9435-c929-3cbbd4fa4bac": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [
+      {
+        "amount": 1.0000000000000002,
+        "time": 1674274589.9010022
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_1_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.1 Mobile/15E148 Safari/604.1"
+  },
+  "fc13b4f6-117c-9b8e-c9f4-521f721b4cd4": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [
+      {
+        "amount": 1.0583333333333331,
+        "time": 1674275441.7882028
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/109.0.5414.83 Mobile/15E148 Safari/604.1"
+  },
+  "ce6d214c-b1be-66ed-a5d7-b9abbee84591": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6 Mobile/15E148 Safari/604.1"
+  },
+  "dba9bf45-c5d-22f8-548a-d76a44679bc": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [
+      {
+        "amount": 0.9750000000000001,
+        "time": 1674276478.2740045
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_1_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.1 Mobile/15E148 Safari/604.1"
+  },
+  "dbc0226b-1325-dcf4-34ac-9b964ed1b38d": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [
+      {
+        "amount": 1.7499999999999998,
+        "time": 1674276793.9293225
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Mobile Safari/537.36"
+  },
+  "64449c27-731c-e174-3d91-96e455b8de89": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [
+      {
+        "amount": 1.0000000000000002,
+        "time": 1674276944.4288898
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.5 Mobile/15E148 Safari/604.1"
+  },
+  "48ed6799-a6b1-28c-9dcc-d2c37027df0": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1"
+  },
+  "5c55413c-1fea-ba87-3d7-3e141b866424": {
+    "name": "",
+    "weight": 0,
+    "sex": "",
+    "drinks": [
+      {
+        "amount": 1.3333333333333335,
+        "time": 1674279075.088011
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_1_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.1 Mobile/15E148 Safari/604.1"
+  },
+  "82cadb70-5b80-4c35-edf9-6b72cc63beb": {
+    "name": "",
+    "weight": 215.0,
+    "sex": "male",
+    "drinks": [
+      {
+        "amount": 1.3333333333333335,
+        "time": 1674279204.921242
+      }
+    ],
+    "admin": false,
+    "agent": "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Mobile Safari/537.36"
   }
 }
