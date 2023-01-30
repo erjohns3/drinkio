@@ -11,8 +11,8 @@ import websockets
 import http.server
 import tracking
 import subprocess
-import vlc
-from omxplayer.player import OMXPlayer
+# import vlc
+# from omxplayer.player import OMXPlayer
 from enum import Enum
 import argparse
 from flow_tick_helper import amount_to_flow_ticks
@@ -100,8 +100,8 @@ queue = []
 users = {}
 drinks = {}
 ingredients = {}
-song = vlc.MediaPlayer()
-video_once = vlc.MediaPlayer()
+# song = vlc.MediaPlayer()
+# video_once = vlc.MediaPlayer()
 video_loop = False
 args = False
 
@@ -219,13 +219,13 @@ async def light():
 ######################################
     
 def video(old_state, new_state):
+    pass
+    # video_once.stop()
+    # video_once = vlc.MediaPlayer("video/make.mp4")
+    # video_once.play()
 
-    video_once.stop()
-    video_once = vlc.MediaPlayer("video/make.mp4")
-    video_once.play()
-
-    video_loop = OMXPlayer('video/idle.mp4', '--loop')
-    video_loop.quit()
+    # video_loop = OMXPlayer('video/idle.mp4', '--loop')
+    # video_loop.quit()
 
 #######################################
 
