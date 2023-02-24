@@ -21,6 +21,7 @@ import math
 from os import path
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
+from ports import ports
 
 
 class State(Enum):
@@ -109,27 +110,26 @@ args = False
 
 VALVE_PIN = 6
 
-PAN_PIN = 12
-TILT_PIN = 13
-
 ENABLE_PIN = 22
 PUMP_PIN = 27
-PUMP_FREQ = 320
+PUMP_FREQ = 400
 
 FLOW_PIN = 17
-FLOW_PERIOD = 0.05
+FLOW_PERIOD = 0.25
 FLOW_TIMEOUT = 0.25
 
-TILT_UP = 400000
-TILT_DOWN = 490000
-TILT_DOWN_SPEED = 50000 # pwm change per second
-TILT_UP_SPEED = 50000 # pwm change per second
-TILT_PERIOD = 0.01
+PAN_PIN = 12
+PAN_SPEED = 500
+TILT_PIN = 13
+TILT_UP = 1200
+TILT_DOWN = 1500
+TILT_SPEED = 300
+SERVO_PERIOD = 0.02
 
-PAN_SPEED = 100000 # pwm change per second
-PAN_PERIOD = 0.01
+PUMP_RATE = 0.0010149108485
+TUBE_VOLUME = 0.581
 
-pan_curr = 495000
+pan_curr = ports[18]
 tilt_curr = TILT_UP
 
 pi = None
@@ -146,6 +146,13 @@ dirty = False
 
 save_ingredients = False
 save_users = False
+
+pulse_len = round(1000000/PUMP_FREQ/2)
+pi.wave_add_generic([
+    pigpio.pulse(1<<PUMP_PIN, 0, pulse_len),
+    pigpio.pulse(0, 1<<PUMP_PIN, pulse_len)
+])
+pump_pulse = pi.wave_create()
 
 def echo(pin, level, tick):
     global trigger_start, cup
@@ -211,9 +218,9 @@ async def light():
         pi.set_PWM_dutycycle(GREEN_PIN, green)
         pi.set_PWM_dutycycle(BLUE_PIN, blue)
         await asyncio.sleep(0.25)
-        pi.set_PWM_dutycycle(RED_PIN, red*0.5)
-        pi.set_PWM_dutycycle(GREEN_PIN, green*0.5)
-        pi.set_PWM_dutycycle(BLUE_PIN, blue*0.5)
+        pi.set_PWM_dutycycle(RED_PIN, red*0.3)
+        pi.set_PWM_dutycycle(GREEN_PIN, green*0.3)
+        pi.set_PWM_dutycycle(BLUE_PIN, blue*0.3)
         await asyncio.sleep(0.25)
     
 ######################################
@@ -229,22 +236,12 @@ def video(old_state, new_state):
 
 #######################################
 
-def speak(text):
-    subprocess.Popen(['espeak', '-s', '80', text])
-
-
 def setup_pigpio():
     global pi
 
     pi = pigpio.pi()
     if not pi.connected:
         exit()
-
-    pi.set_PWM_frequency(PUMP_PIN, PUMP_FREQ)
-    pi.set_PWM_dutycycle(PUMP_PIN, 0)
-
-    pi.set_mode(PUMP_PIN, pigpio.OUTPUT)
-    pi.write(PUMP_PIN, 0)
 
     pi.set_mode(ENABLE_PIN, pigpio.OUTPUT)
     pi.write(ENABLE_PIN, 1)
@@ -272,9 +269,9 @@ def setup_pigpio():
     pi.set_PWM_dutycycle(GREEN_PIN, 0)
     pi.set_PWM_dutycycle(BLUE_PIN, 0)
 
-    pi.set_PWM_frequency(RED_PIN, 1000)
-    pi.set_PWM_frequency(GREEN_PIN, 1000)
-    pi.set_PWM_frequency(BLUE_PIN, 1000)
+    pi.set_PWM_frequency(RED_PIN, 200)
+    pi.set_PWM_frequency(GREEN_PIN, 200)
+    pi.set_PWM_frequency(BLUE_PIN, 200)
 
 
 def signal_handler(sig, frame):
@@ -282,7 +279,7 @@ def signal_handler(sig, frame):
     if pi is None:
         print('signal_handler skipped for testing', flush=True)
     else:
-        pi.set_PWM_dutycycle(PUMP_PIN, 0)
+        pi.wave_tx_stop()
         pi.write(ENABLE_PIN, 1)
 
         pi.write(VALVE_PIN, 1)
@@ -304,8 +301,6 @@ signal.signal(signal.SIGTERM, signal_handler)
 loc = pathlib.Path(__file__).parent.absolute()
 drink_io_folder = str(loc)
 
-with open(path.join(drink_io_folder, 'ports.json'), 'r') as f:
-    ports = json.loads(f.read())
 
 def load_config():
 
@@ -324,7 +319,7 @@ def load_config():
         users = json.loads(f.read())
 
 # helper functions
-    
+
 def sort_ingredients():
     global ingredients
     ingredients_sorted = {}
@@ -397,14 +392,14 @@ async def check_cancel():
         cancel_pour = False
         
         while tilt_curr != TILT_UP:
-            tilt_curr = max(tilt_curr - (TILT_UP_SPEED * TILT_PERIOD), TILT_UP)
-            pi.hardware_PWM(TILT_PIN, 333, int(tilt_curr))
-            await asyncio.sleep(TILT_PERIOD)
+            tilt_curr = max(tilt_curr - (TILT_SPEED * SERVO_PERIOD), TILT_UP)
+            pi.set_servo_pulsewidth(TILT_PIN, int(tilt_curr))
+            await asyncio.sleep(SERVO_PERIOD)
         print("tilt up", flush=True)
         
-        await asyncio.sleep(1)
+        # await asyncio.sleep(1)
 
-        pi.set_PWM_dutycycle(PUMP_PIN, 0)
+        pi.wave_tx_stop()
         pi.write(ENABLE_PIN, 1)
         
         return True
@@ -434,57 +429,60 @@ async def pour_drink(drink, outlet):
             print("Ingredient: {}, Angle: {}, Amount: {}".format(ingredient, ports[ingredients[ingredient]["port"]], drink[ingredient]), flush=True)
             print("pan align: {} -> {}".format(pan_curr, pan_goal), flush=True)
 
-            await asyncio.sleep(1)
+            await asyncio.sleep(0.5)
             pause = 2
             while pan_curr != pan_goal:
                 if await check_cancel(): return
                 if pan_goal > pan_curr:
-                    pan_curr = min(pan_curr + (PAN_SPEED * PAN_PERIOD), pan_goal)
+                    pan_curr = min(pan_curr + (PAN_SPEED * SERVO_PERIOD), pan_goal)
                 else:
-                    pan_curr = max(pan_curr - (PAN_SPEED * PAN_PERIOD), pan_goal)
-                pi.hardware_PWM(PAN_PIN, 333, int(pan_curr))
-                await asyncio.sleep(PAN_PERIOD)
-                pause = pause - PAN_PERIOD
+                    pan_curr = max(pan_curr - (PAN_SPEED * SERVO_PERIOD), pan_goal)
+                pi.set_servo_pulsewidth(PAN_PIN, int(pan_curr))
+                await asyncio.sleep(SERVO_PERIOD)
+                pause -= SERVO_PERIOD
 
-            await asyncio.sleep(1 + max(pause, 0))
+            await asyncio.sleep(max(pause, 0.5))
 
-            pi.set_PWM_dutycycle(PUMP_PIN, 0)
+            pi.wave_tx_stop()
 
-            flow_time = (drink[ingredient] + 0.581) / 0.256
+            pump_rises = round((drink[ingredient] + TUBE_VOLUME) / PUMP_RATE)
             flow_min = (drink[ingredient] * 21.38) - 8
-            print("pump time: {} - {}".format(drink[ingredient], flow_time), flush=True)
+            print("pump time: {} - {}".format(drink[ingredient], pump_rises), flush=True)
 
             while tilt_curr != TILT_DOWN:
                 if await check_cancel(): return
-                tilt_curr = min(tilt_curr + (TILT_DOWN_SPEED * TILT_PERIOD), TILT_DOWN)
-                pi.hardware_PWM(TILT_PIN, 333, int(tilt_curr))
-                await asyncio.sleep(TILT_PERIOD)
+                tilt_curr = min(tilt_curr + (TILT_SPEED * SERVO_PERIOD), TILT_DOWN)
+                pi.set_servo_pulsewidth(TILT_PIN, int(tilt_curr))
+                await asyncio.sleep(SERVO_PERIOD)
 
             dirty = True
             flow_ticks = 0
 
-            pi.set_PWM_dutycycle(PUMP_PIN, 127)
-            flow_start = time.time()
+            pi.wave_chain([
+                255, 0, 
+                pump_pulse,
+                255, 1, pump_rises & 255, pump_rises >> 8
+            ])
 
-            while True:
+            while pi.wave_tx_busy():
                 if await check_cancel(): return
-                if time.time() >= flow_start + flow_time:
-                    break
                 await asyncio.sleep(FLOW_PERIOD)
 
-            pi.set_PWM_dutycycle(PUMP_PIN, 0)
-            flow_final = time.time() - flow_start
-            print(f'desired time: {flow_time}, actual time: {flow_final}')
+            pi.wave_tx_stop()
             print(f'flow min: {flow_min}, actual : {flow_ticks}')
 
             while tilt_curr != TILT_UP:
-                tilt_curr = max(tilt_curr - (TILT_UP_SPEED * TILT_PERIOD), TILT_UP)
-                pi.hardware_PWM(TILT_PIN, 333, int(tilt_curr))
-                await asyncio.sleep(TILT_PERIOD)
+                tilt_curr = max(tilt_curr - (TILT_SPEED * SERVO_PERIOD), TILT_UP)
+                pi.set_servo_pulsewidth(TILT_PIN, int(tilt_curr))
+                await asyncio.sleep(SERVO_PERIOD)
 
             print("tilt up done", flush=True)
 
-            pi.set_PWM_dutycycle(PUMP_PIN, 127)
+            pi.wave_chain([
+                255, 0, 
+                pump_pulse,
+                255, 3
+            ])
 
             if flow_ticks < flow_min:
                 print("ingredient empty", flush=True)
@@ -493,7 +491,7 @@ async def pour_drink(drink, outlet):
                 await broadcast_config()
 
         await asyncio.sleep(clear_time[outlet])
-        pi.set_PWM_dutycycle(PUMP_PIN, 0)
+        pi.wave_tx_stop()
         pi.write(ENABLE_PIN, 1)
 
         print(f'actual: {time.time() - pour_time}, target: {pour_duration}', flush=True)
@@ -512,11 +510,10 @@ def estimate_time(drink, outlet):
         if drink[ingredient] > 0:
             pour_duration += 1 # buffer
             est_pan_goal = ports[ingredients[ingredient]["port"]]
-            pour_duration += 1 + max(2, math.ceil(abs(est_pan_goal - est_pan_curr) / PAN_SPEED / PAN_PERIOD) * PAN_PERIOD) # panning time
+            pour_duration += 1 + max(2, math.ceil(abs(est_pan_goal - est_pan_curr) / PAN_SPEED / SERVO_PERIOD) * SERVO_PERIOD) # panning time
             est_pan_curr = est_pan_goal
-            pour_duration += (drink[ingredient] + 0.581) / 0.256
-            pour_duration += math.ceil((TILT_DOWN - TILT_UP) / TILT_DOWN_SPEED / TILT_PERIOD) * TILT_PERIOD
-            pour_duration += math.ceil((TILT_DOWN - TILT_UP) / TILT_UP_SPEED / TILT_PERIOD) * TILT_PERIOD
+            pour_duration += round((drink[ingredient] + TUBE_VOLUME) / PUMP_RATE) / PUMP_FREQ
+            pour_duration += 2 * math.ceil((TILT_DOWN - TILT_UP) / TILT_SPEED / SERVO_PERIOD) * SERVO_PERIOD
             pour_duration += 0.36
     pour_duration += clear_time[outlet]
 
