@@ -147,12 +147,7 @@ dirty = False
 save_ingredients = False
 save_users = False
 
-pulse_len = round(1000000/PUMP_FREQ/2)
-pi.wave_add_generic([
-    pigpio.pulse(1<<PUMP_PIN, 0, pulse_len),
-    pigpio.pulse(0, 1<<PUMP_PIN, pulse_len)
-])
-pump_pulse = pi.wave_create()
+pump_pulse = None
 
 def echo(pin, level, tick):
     global trigger_start, cup
@@ -237,11 +232,18 @@ def video(old_state, new_state):
 #######################################
 
 def setup_pigpio():
-    global pi
+    global pi, pump_pulse
 
     pi = pigpio.pi()
     if not pi.connected:
         exit()
+
+    pulse_len = round(1000000/PUMP_FREQ/2)
+    pi.wave_add_generic([
+        pigpio.pulse(1<<PUMP_PIN, 0, pulse_len),
+        pigpio.pulse(0, 1<<PUMP_PIN, pulse_len)
+    ])
+    pump_pulse = pi.wave_create()
 
     pi.set_mode(ENABLE_PIN, pigpio.OUTPUT)
     pi.write(ENABLE_PIN, 1)
