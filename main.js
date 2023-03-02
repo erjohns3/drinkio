@@ -870,7 +870,7 @@ const themes = {
             "--color-b": "hsl(200, 100%, 30%)",
             "--color-c": "hsl(290, 100%, 30%)",
         },
-        flares:[
+        bokeh:[
             'hsl(170, 100%, 20%)',
             'hsl(220, 100%, 20%)',
             'hsl(270, 100%, 20%)',
@@ -887,7 +887,7 @@ const themes = {
             "--color-b": "hsl(200, 100%, 30%)",
             "--color-c": "hsl(290, 100%, 30%)",
         },
-        flares:[
+        bokeh:[
             'hsl(170, 100%, 20%)',
             'hsl(220, 100%, 20%)',
             'hsl(270, 100%, 20%)',
@@ -904,7 +904,7 @@ const themes = {
             "--color-b": "hsl(0, 0%, 30%)",
             "--color-c": "hsl(0, 0%, 40%)",
         },
-        flares:[
+        bokeh:[
             'hsl(0, 0%, 40%)',
             'hsl(0, 0%, 30%)',
             'hsl(0, 0%, 20%)',
@@ -925,9 +925,6 @@ for (let x in themes) {
 const windowWidth = window.innerWidth;
 const windowHeight = window.innerHeight;
 
-var background = document.getElementById("background");
-var flareSize = 0;
-
 function setTheme(x, store) {
     for (let i in themeButtons) {
         themeButtons[i].classList.remove('active');
@@ -942,11 +939,14 @@ function setTheme(x, store) {
         document.documentElement.style.setProperty(prop, themes[x].css[prop]);
     }
 
-    let flares = background.getElementsByClassName("flare");
-
-    for(let i=0; i<flares.length; i++){
-        flares[i].style.setProperty("box-shadow", "0 "+flareSize*2+"px "+flareSize*0.5+"px " + themes[x].flares[Math.floor(Math.random()*themes[x].flares.length)]);
+    let gradient = '';
+    for(let i=0; i<bokehCount; i++){
+        gradient += `radial-gradient(circle at ${Math.random()*100}vw ${Math.random()*100}vh, ${themes[x].bokeh[Math.floor(Math.random()*themes[x].bokeh.length)]}, transparent 50%)`;
+        if(i < bokehCount-1){
+            gradient += ', ';
+        }
     }
+    document.body.style.background = gradient;
 
     if (store) {
         localStorage.setItem('theme', x);
@@ -1048,20 +1048,10 @@ const bigVH = document.getElementById('ruler').clientHeight * 0.02;
 
 document.documentElement.style.setProperty('--vh', (windowHeight * 0.01) + "px");
 
+var bokehCount = 16;
+
 window.onload = (event) => {
-    flareSize = Math.min(windowWidth, windowHeight) * 0.8;
-    for(let i=0; i<20; i++){
-        let flare = document.createElement("div");
-        flare.classList.add('flare');
-        flare.style.width = flareSize+"px";
-        flare.style.height = flareSize+"px";
-        flare.style.top = (-flareSize*2.5 + Math.random()*window.innerHeight)+"px";
-        flare.style.left = (-flareSize*0.5 + Math.random()*window.innerWidth)+"px";
-        background.appendChild(flare);
-    }
-
     setTheme(theme, false);
-
     socketInit();
 };
 
@@ -1070,18 +1060,3 @@ window.oncontextmenu = function(event) {
     // event.stopPropagation();
     // return false;
 };
-
-// background.style.transform = 'translateX('+25+'vw)';
-// // window.addEventListener('devicemotion', function(event) {
-// //     background.style.transform = 'translateX('+(event.accelerationIncludingGravity.x*10)+'vw)';
-// //     //console.log(`${event.acceleration.x} m/s2`);
-// // });
-// drinksTab.textContent = 0;
-
-// function handleOrientation(event) {
-//     background.style.transform = 'translateX('+(event.beta)+'vw)';
-//     drinksTab.textContent = event.beta;
-//   }
-  
-//   window.addEventListener('deviceorientation', handleOrientation);
-  
