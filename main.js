@@ -1052,9 +1052,9 @@ function paintBackground(){
     background.width = width;
     background.height = height;
 
-    let size = Math.min(width, height) * 0.2;
+    let size = height * 0.2;
     let bokehCount = 1000;
-    
+
     for(let i=0; i<bokehCount; i++){
         let x = (Math.random() * (width + (size*2))) - size;
         let y = (Math.random() * (height + (size*2))) - size;
