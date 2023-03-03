@@ -10,10 +10,6 @@
     --vh: 1vh;
 }
 
-html{
-    background-color: black;
-}
-
 #ruler {
     position: absolute;
     height: 50vh;
@@ -30,6 +26,16 @@ body {
     font-family: 'Roboto', sans-serif;
     font-size: 0;
     color: white;
+    background-color: black;
+}
+
+#background{
+    position: fixed;
+    top: 0vw;
+    left: 0vh;
+    width: 100vw;
+    height: 100vh;
+    z-index: -1;
 }
 
 #header {

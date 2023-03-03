@@ -871,10 +871,10 @@ const themes = {
             "--color-c": "hsl(290, 100%, 30%)",
         },
         bokeh:[
-            'hsl(170, 100%, 20%)',
-            'hsl(220, 100%, 20%)',
-            'hsl(270, 100%, 20%)',
-            'hsl(320, 100%, 20%)'
+            [170, 100, 20],
+            [220, 100, 20],
+            [270, 100, 20],
+            [320, 100, 20],
         ]
     },
     "dark vapor": {
@@ -888,10 +888,10 @@ const themes = {
             "--color-c": "hsl(290, 100%, 30%)",
         },
         bokeh:[
-            'hsl(170, 100%, 20%)',
-            'hsl(220, 100%, 20%)',
-            'hsl(270, 100%, 20%)',
-            'hsl(320, 100%, 20%)'
+            [170, 100, 20],
+            [220, 100, 20],
+            [270, 100, 20],
+            [320, 100, 20],
         ]
     },
     fog: {
@@ -905,10 +905,10 @@ const themes = {
             "--color-c": "hsl(0, 0%, 40%)",
         },
         bokeh:[
-            'hsl(0, 0%, 40%)',
-            'hsl(0, 0%, 30%)',
-            'hsl(0, 0%, 20%)',
-            'hsl(0, 0%, 10%)'
+            [0, 0, 40],
+            [0, 0, 30],
+            [0, 0, 20],
+            [0, 0, 10],
         ]
     },
 };
@@ -925,7 +925,9 @@ for (let x in themes) {
 const windowWidth = window.innerWidth;
 const windowHeight = window.innerHeight;
 
+
 function setTheme(x, store) {
+    theme = x;
     for (let i in themeButtons) {
         themeButtons[i].classList.remove('active');
     }
@@ -939,14 +941,7 @@ function setTheme(x, store) {
         document.documentElement.style.setProperty(prop, themes[x].css[prop]);
     }
 
-    let gradient = '';
-    for(let i=0; i<bokehCount; i++){
-        gradient += `radial-gradient(circle at ${Math.random()*100}vw ${Math.random()*100}vh, ${themes[x].bokeh[Math.floor(Math.random()*themes[x].bokeh.length)]}, transparent 50%)`;
-        if(i < bokehCount-1){
-            gradient += ', ';
-        }
-    }
-    document.body.style.background = gradient;
+    paintBackground();
 
     if (store) {
         localStorage.setItem('theme', x);
@@ -1048,7 +1043,31 @@ const bigVH = document.getElementById('ruler').clientHeight * 0.02;
 
 document.documentElement.style.setProperty('--vh', (windowHeight * 0.01) + "px");
 
-var bokehCount = 16;
+function paintBackground(){
+    let background = document.getElementById('background');
+    let context = background.getContext("2d", { alpha: false });
+    let ratio = window.devicePixelRatio;
+    let width = window.innerWidth * ratio;
+    let height = window.innerHeight * ratio;
+    background.width = width;
+    background.height = height;
+
+    let size = Math.min(width, height) * 0.2;
+    let bokehCount = 1000;
+    
+    for(let i=0; i<bokehCount; i++){
+        let x = (Math.random() * (width + (size*2))) - size;
+        let y = (Math.random() * (height + (size*2))) - size;
+        let color = themes[theme].bokeh[Math.floor(Math.random()*themes[theme].bokeh.length)];
+        let gradient = context.createRadialGradient(x, y, 0, x, y, size);
+        gradient.addColorStop(0, `hsla(${color[0]}, ${color[1]}%, ${color[2]}%, 0.5)`);
+        gradient.addColorStop(1, `hsla(${color[0]}, ${color[1]}%, ${color[2]}%, 0)`);
+        context.fillStyle = gradient;
+        context.fillRect(0, 0, width, height);
+    }
+}
+
+paintBackground();
 
 window.onload = (event) => {
     setTheme(theme, false);
