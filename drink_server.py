@@ -203,6 +203,10 @@ rgb_state[State.CANCELLING.value] = [255,0,0]
 rgb_state[State.CLEANING.value] = [255,64,0]
 
 async def light():
+    if args.testing:
+        print('Exiting light thread for testing')
+        return
+
     while True:
         index = state.value
         red = rgb_state[index][0]
@@ -587,11 +591,21 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         
 
 PORT = 8080
-Handler = http.server.SimpleHTTPRequestHandler
+import traceback
+try:
+    import socket
+    info = socket.gethostbyname_ex(socket.gethostname())
+    print(info)
+    local_ip = info[2][0]
+    # local_ip = socket.gethostbyname(socket.gethostname())
+except:
+    local_ip = 'cant_resolve_hostbyname'
+    print(traceback.format_exc())
 
+Handler = http.server.SimpleHTTPRequestHandler
 def http_server(testing=False):
     httpd = http.server.ThreadingHTTPServer(("", PORT), Handler)
-    print("serving at port " + str(PORT), flush=True)
+    print(f'http://{local_ip}:{PORT}', flush=True)
     httpd.serve_forever()
 
 
@@ -685,6 +699,7 @@ async def send_status(socket, uuid):
 
 async def broadcast_status():
     for connection in connection_list:
+        print('broadcasting status to', connection['uuid'], flush=True)
         if connection['uuid'] is not False:
             await send_status(connection['socket'], connection['uuid'])
 
@@ -784,7 +799,7 @@ async def init(websocket, path):
             print(f'msg string: {msg_string}', flush=True)
             continue
         # print("socket recv - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
-        # print(msg, flush=True)
+        print(msg, flush=True)
         if 'type' in msg and 'uuid' in msg:
             if msg['type'] == "query":
                 if 'agent' in msg:
@@ -899,6 +914,7 @@ async def init(websocket, path):
                         if queue[0] == msg['uuid']:
                             ready_timer.cancel()
                             pour = True
+                    print(f'{pour=}')
                     if pour:
                         full = True
                         alcohol = 0
@@ -940,7 +956,6 @@ asyncio.set_event_loop(loop)
 
 import ssl
 async def start_async():
-
     start_server = await websockets.serve(init, "0.0.0.0", 8765)
     # ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     # start_server = await websockets.serve(init, "0.0.0.0", 1235, ssl=ssl_context)
