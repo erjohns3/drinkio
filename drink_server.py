@@ -39,11 +39,11 @@ clear_time = {
 }
 
 def get_drinks(uuid):
-    drinks = users[uuid]['drinks']
+    user_drinks = users[uuid]['drinks']
     sum = 0
-    while len(drinks) > 0 and drinks[0]['time'] < time.time() - 43200:
-        drinks.pop(0)
-    for drink in drinks:
+    while len(user_drinks) > 0 and user_drinks[0]['time'] < time.time() - 43200:
+        user_drinks.pop(0)
+    for drink in user_drinks:
         sum += drink['amount']
     return sum
 
@@ -58,18 +58,18 @@ def get_bac(uuid):
         else:
             return 0
 
-        drinks = user['drinks']
+        user_drinks = user['drinks']
         #alcohol_mult = 17.74 # ml of alcohol per drink
         alcohol_mult = 14 # grams of alcohol per drink
-        alcohol = drinks[0]['amount'] * alcohol_mult
+        alcohol = user_drinks[0]['amount'] * alcohol_mult
 
-        for i in range(1, len(drinks)):
-            alcohol -= (0.015 * (blood / 10) * ((drinks[i]['time']-drinks[i-1]['time'])/3600))
+        for i in range(1, len(user_drinks)):
+            alcohol -= (0.015 * (blood / 10) * ((user_drinks[i]['time']-user_drinks[i-1]['time'])/3600))
             if alcohol < 0:
                 alcohol = 0
-            alcohol += drinks[i]['amount'] * alcohol_mult
+            alcohol += user_drinks[i]['amount'] * alcohol_mult
             
-        alcohol -= (0.015 * (blood / 10) * ((time.time()-drinks[len(drinks)-1]['time'])/3600))
+        alcohol -= (0.015 * (blood / 10) * ((time.time()-user_drinks[len(user_drinks)-1]['time'])/3600))
 
         if alcohol < 0:
             alcohol = 0
@@ -102,7 +102,7 @@ users = {}
 drinks = {}
 ingredients = {}
 
-observer_socket = None
+observer_list = []
 # song = vlc.MediaPlayer()
 args = False
 
@@ -144,6 +144,7 @@ flow_ticks = 0
 
 dirty = False
 
+save_drinks = False
 save_ingredients = False
 save_users = False
 
@@ -170,7 +171,7 @@ def flow_rise(pin, level, tick):
 ##########################################
 
 async def set_state(new_state):
-    global state, save_ingredients, save_users
+    global state, save_drinks, save_ingredients, save_users
 
     old_state = state
     state = new_state
@@ -184,6 +185,9 @@ async def set_state(new_state):
         if save_ingredients:
             save_ingredients = False
             save_ingredients_file()
+        if save_drinks:
+            save_drinks = False
+            save_drinks_file()
 
 ####################################
 
@@ -319,6 +323,12 @@ def sort_ingredients():
         ingredients_sorted[k] = v.copy()
     ingredients = ingredients_sorted
 
+def save_drinks_file():
+    print("----save drinks start----", flush=True)
+    with open(path.join(drink_io_folder, 'recipes.json'), 'w') as f:
+        json.dump(drinks, f, indent=4)
+        print("----save drinks done----", flush=True)
+
 def save_ingredients_file():
     print("----save ingredients start----", flush=True)
     with open(path.join(drink_io_folder, 'ingredients.json'), 'w') as f:
@@ -346,6 +356,14 @@ def save_ingredients_safe():
         save_ingredients_file()
     else:
         save_ingredients = True
+
+def save_drinks_safe():
+    global save_drinks
+    if state == State.UNWATCHED or state == State.STANDBY:
+        save_drinks = False
+        save_drinks_file()
+    else:
+        save_drinks = True
 
 
 class MyWatchdogMonitor(FileSystemEventHandler):
@@ -680,28 +698,30 @@ async def broadcast_status():
 
 async def broadcast_config():
     for connection in connection_list:
-        message = {
-            'drinks': drinks,
-            'ingredients': ingredients
-        }
-        dump = json.dumps(message)
-        try:
-            await connection['socket'].send(dump)
-        except:
-            print("socket send failed", flush=True)
+        if connection['uuid'] is not False:
+            await send_config(connection['socket'])
+
+async def send_config(socket):
+    message = {
+        'drinks': drinks,
+        'ingredients': ingredients
+    }
+    dump = json.dumps(message)
+    try:
+        await socket.send(dump)
+    except:
+        print("socket send failed", flush=True)
 
 
 async def send_user(socket, uuid):
     user = users[uuid]
-    drinks = get_drinks(uuid)
-    bac = get_bac(uuid)
     message = {
         'user': {
             'name': user['name'],
             'weight': user['weight'],
             'sex': user['sex'],
-            'drinks': drinks,
-            'bac': bac,
+            'drinks': get_drinks(uuid),
+            'bac': get_bac(uuid),
             'admin': user['admin']
         }
     }
@@ -727,16 +747,21 @@ async def unwatched():
 
 
 async def init_observer(websocket, path):
-    global observer_socket
+
+    observer_list.append({'socket': websocket, 'uuid': False})
+    print("init observer - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
 
     while True:
         try:
             msg_string = await websocket.recv()
         except:
             print("socket recv FAILED - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
-
-            if observer_socket == websocket:
-                observer_socket = None
+            i=0
+            while i < len(observer_list):
+                if observer_list[i]['socket'] == websocket:
+                    connection_list.pop(i)
+                    break
+                i += 1
             break
 
         try:
@@ -747,10 +772,18 @@ async def init_observer(websocket, path):
             continue
 
         if 'uuid' in msg:
-            observer_socket = websocket
+            for connection in observer_list:
+                if connection['socket'] == websocket:
+                    connection['uuid'] = msg['uuid']
+                    break
 
 
-async def send_observer(drink, ingredients):
+async def broadcast_observer(drink, ingredients):
+    for connection in observer_list:
+        if connection['uuid'] is not False:
+            await send_observer(connection['socket'], drink, ingredients)
+
+async def send_observer(socket, drink, ingredients):
     uuid = queue[0]
     message = {
         'uuid': uuid,
@@ -758,14 +791,14 @@ async def send_observer(drink, ingredients):
         'admin': users[uuid]['admin'],
         'sex': users[uuid]['sex'],
         'bac': get_bac(uuid),
+        'drinks': get_drinks(uuid),
         'drink': drink,
         'ingredients': ingredients
     }
 
     dump = json.dumps(message)
     try:
-        if observer_socket:
-            await observer_socket.send(dump)
+        await socket.send(dump)
     except:
         print("socket send failed", flush=True)
 
@@ -779,15 +812,6 @@ async def init(websocket, path):
     connection_list.append({'socket': websocket, 'uuid': False, 'watching': False})
     print("init - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
     
-    message = {
-        'drinks': drinks,
-        'ingredients': ingredients
-    }
-    dump = json.dumps(message)
-    try:
-        await websocket.send(dump)
-    except:
-        print("socket send failed", flush=True)
     while True:
         try:
             msg_string = await websocket.recv()
@@ -823,23 +847,24 @@ async def init(websocket, path):
                     agent = 'unknown'
                 for connection in connection_list:
                     if connection['socket'] == websocket:
-                        if msg['uuid'] in users:
-                            print("existing user: " + users[msg['uuid']]['name'])
-                            users[msg['uuid']]['agent'] = agent
-                            await send_user(websocket, msg['uuid'])
-                        else:
-                            print("new user")
-                            users[msg['uuid']] = {
-                                'name': "",
-                                'weight': 0,
-                                'sex': "",
-                                'drinks': [],
-                                'admin': False,
-                                'agent': agent
-                            }
-                        print(f"Agent: {users[msg['uuid']]['agent']}")
                         connection['uuid'] = msg['uuid']
                         break
+                if msg['uuid'] in users:
+                    print("existing user: " + users[msg['uuid']]['name'])
+                    users[msg['uuid']]['agent'] = agent
+                    await send_user(websocket, msg['uuid'])
+                else:
+                    print("new user")
+                    users[msg['uuid']] = {
+                        'name': "",
+                        'weight': 0,
+                        'sex': "",
+                        'drinks': [],
+                        'admin': False,
+                        'agent': agent
+                    }
+                # print(f"Agent: {users[msg['uuid']]['agent']}")
+                await send_config(websocket)
                 await send_status(websocket, msg['uuid'])
 
             elif msg['type'] == "visible":
@@ -876,12 +901,20 @@ async def init(websocket, path):
                     print(msg, flush=True)
                     save_users_safe()
 
+                if msg['type'] == "save" and 'name' in msg and 'ingredients' in msg:
+                    name = msg['name']
+                    if name not in drinks:
+                        drinks[name] = msg['ingredients']
+                        await broadcast_config()
+                        save_drinks_safe()
+                    print(msg, flush=True)
+
                 elif msg['type'] == "ingredient" and 'ingredient' in msg and 'empty' in msg:
                     if users[msg['uuid']]['admin']:
                         print(msg['ingredient'] + " empty: "+msg['uuid'], flush=True)
                         ingredients[msg['ingredient']]["empty"] = msg['empty']
-                        save_ingredients_safe()
-                        await broadcast_config()                    
+                        await broadcast_config()
+                        save_ingredients_safe()                
 
                 elif msg['type'] == "queue":
                     print("queue add", flush=True)

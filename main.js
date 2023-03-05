@@ -100,7 +100,7 @@ function socketInit() {
                 ingredientElems[name].updateEmpty();
             }
 
-            drinkElems['Custom Drink'].updateEmpty();
+            drinkElems['__custom__'].updateEmpty();
 
             if (detailElems['drinks'].expanded) {
                 detailElems['drinks'].updateEmpty();
@@ -228,10 +228,8 @@ function socketInit() {
                 userAdmin.style.visibility = 'visible';
             }
 
-            if (msg.user.name != "") {
-                drinkElems['Custom Drink'].nameElem.textContent = msg.user.name + "'s Drink";
-            } else {
-                drinkElems['Custom Drink'].nameElem.textContent = "Custom Drink";
+            if (msg.user.name != "" && drinkElems['__custom__'].nameElem.textContent == "Custom Drink") {
+                drinkElems['__custom__'].nameElem.textContent = msg.user.name + "'s Drink";
             }
 
 
@@ -254,8 +252,8 @@ class DrinkItem extends HTMLElement {
         this.appendChild(templateDrinkItem.content.cloneNode(true));
 
         this.name = name;
-        if (drinks[name] != null) {
-            this.ingredients = drinks[name];
+        if (drinks[this.name] != null) {
+            this.ingredients = drinks[this.name];
         } else {
             this.ingredients = {};
         }
@@ -320,7 +318,7 @@ class DrinkItem extends HTMLElement {
         detailElems[this.page].updateBody();
         detailElems[this.page].updateEmpty();
 
-        detailElems[this.page].nameElem.textContent = this.nameElem.textContent;
+        detailElems[this.page].nameElem.value = this.nameElem.textContent;
         detailElems[this.page].ingredientBoxElem.style.height = (3.5 * Object.keys(this.ingredients).length) + "vh";
 
         if (detailElems[this.page].expanded) {
@@ -378,25 +376,42 @@ class DrinkDetail extends HTMLElement {
             this.customButton.style.visibility = 'visible';
             this.customButton.onclick = () => {
                 event.stopPropagation();
-                for (let ingredient in drinkElems['Custom Drink'].ingredients) {
+                for (let ingredient in drinkElems['__custom__'].ingredients) {
                     ingredientElems[ingredient].ingredientChange(0);
                 }
                 for (let ingredient in drinkElems[this.name].ingredients) {
                     ingredientElems[ingredient].ingredientChange(this.ingredients[ingredient]);
                 }
-                drinkElems['Custom Drink'].expandDetail()
+                drinkElems['__custom__'].expandDetail()
                 setPage('ingredients');
             }
         }else{
             this.clearButton = this.querySelector('.clear-button');
+            this.saveButton = this.querySelector('.save-button');
             this.clearButton.style.visibility = 'visible';
+            this.saveButton.style.visibility = 'visible';
             this.clearButton.onclick = () => {
                 event.stopPropagation();
-                for (let ingredient in drinkElems['Custom Drink'].ingredients) {
+                for (let ingredient in drinkElems['__custom__'].ingredients) {
                     ingredientElems[ingredient].ingredientChange(0);
                 }
-                drinkElems['Custom Drink'].expandDetail()
+                drinkElems['__custom__'].expandDetail()
             }
+            this.saveButton.onclick = () => {
+                event.stopPropagation();
+                if (this.empty) {
+                    return;
+                }
+                this.saveDrink();
+            }
+
+            this.nameElem.onclick = (event)=>{
+                event.stopPropagation();
+            };
+
+            this.nameElem.classList.add('drink-name-input');
+
+            this.nameElem.readOnly = false;
         }
 
         this.volume = this.querySelector('.volume-label');
@@ -440,6 +455,16 @@ class DrinkDetail extends HTMLElement {
 
     sliderStop() {
         pageView.classList.remove('noscroll');
+    }
+ 
+    saveDrink() {
+        let msg = {
+            uuid: uuid,
+            type: "save",
+            name: this.nameElem.value,
+            ingredients: this.ingredients,
+        };
+        socket.send(JSON.stringify(msg));
     }
 
     addQueue() {
@@ -525,7 +550,7 @@ class DrinkDetail extends HTMLElement {
     updateButtons() {
         
         if (queuePosition < 0) {
-            this.basementButton.textContent = "Add Basement";
+            this.basementButton.textContent = "Add Queue";
             this.tubButton.textContent = "Add Hot Tub";
         }
         else if ((makerState == "QUEUED" || makerState == "CANCELLED" || makerState == "CLEANING") && queuePosition >= 0) {
@@ -579,6 +604,9 @@ class DrinkDetail extends HTMLElement {
         lists[this.page].classList.remove("notouch", "transparent");
 
         setTimeout(() => {
+            if(this.page != "drinks"){
+                drinkElems[name].nameElem.textContent = this.nameElem.value;
+            }
             drinkElems[name].classList.remove("notouch", "transparent");
             this.classList.add("transparent");
             this.style.top = "0px";
@@ -697,14 +725,14 @@ class IngredientItem extends HTMLElement {
 
         if (this.volume == 0) {
             this.volumeElem.textContent = "";
-            delete drinkElems['Custom Drink'].ingredients[this.name];
+            delete drinkElems['__custom__'].ingredients[this.name];
         } else {
             this.volumeElem.textContent = this.volume + " oz";
-            drinkElems['Custom Drink'].ingredients[this.name] = this.volume;
+            drinkElems['__custom__'].ingredients[this.name] = this.volume;
         }
 
-        drinkElems['Custom Drink'].updateEmpty();
-        drinkElems['Custom Drink'].updateIngredients();
+        drinkElems['__custom__'].updateEmpty();
+        drinkElems['__custom__'].updateIngredients();
     }
 }
 customElements.define('ingredient-item', IngredientItem);
@@ -815,8 +843,9 @@ var ingredientElems = {};
 
 var ingredientTemplate = document.getElementById("template-ingredient-item");
 
-drinkElems['Custom Drink'] = new DrinkItem('Custom Drink', 'ingredients');
-pages['ingredients'].append(drinkElems['Custom Drink']);
+drinkElems['__custom__'] = new DrinkItem('__custom__', 'ingredients');
+drinkElems['__custom__'].nameElem.textContent = 'Custom Drink';
+pages['ingredients'].append(drinkElems['__custom__']);
 
 /////////////////////////////////////////
 
@@ -1052,8 +1081,8 @@ function paintBackground(){
     background.width = width;
     background.height = height;
 
-    let size = height * 0.2;
-    let bokehCount = 1000;
+    let size = height * 0.25;
+    let bokehCount = 200;
 
     for(let i=0; i<bokehCount; i++){
         let x = (Math.random() * (width + (size*2))) - size;
