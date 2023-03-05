@@ -1,4 +1,4 @@
-import sqlite3
+# import sqlite3
 import sqlalchemy
 import shutil
 from pathlib import Path
@@ -14,7 +14,7 @@ class DB:
     def doIt(sql):
         connection = sqlalchemy.create_engine(f'sqlite:///{primary_db}')
         cursor = connection.connect()
-        return cursor.execute(sql)
+        return cursor.execute(sqlalchemy.text(sql))
 
     @staticmethod
     def create_if_not_exists():
@@ -37,7 +37,7 @@ class DB:
         """
         connection = sqlalchemy.create_engine(f'sqlite:///{primary_db}')
         cursor = connection.connect()
-        return cursor.execute(query_sql, uuid=uuid, drink=drink, ingredients = json.dumps(ingredients))
+        return cursor.execute(sqlalchemy.text(query_sql), {'uuid': uuid, 'drink': drink, 'ingredients': json.dumps(ingredients)})
 
     @staticmethod
     def getAll():
