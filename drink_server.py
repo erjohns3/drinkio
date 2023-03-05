@@ -286,7 +286,7 @@ def signal_handler(sig, frame):
 
         pi.stop()
 
-    tracking.DB.backup_db()
+    # tracking.DB.backup_db()
     sys.exit(0)
 
 signal.signal(signal.SIGINT, signal_handler)
@@ -756,7 +756,7 @@ async def init_observer(websocket, path):
             i=0
             while i < len(observer_list):
                 if observer_list[i]['socket'] == websocket:
-                    connection_list.pop(i)
+                    observer_list.pop(i)
                     break
                 i += 1
             break
@@ -968,10 +968,10 @@ async def init(websocket, path):
                             if ingredients[ingredient]["empty"]:
                                 full = False
                         if full:
-                            tracking.DB.record_pour(msg['uuid'], msg['name'], msg['ingredients'])
+                            # tracking.DB.record_pour(msg['uuid'], msg['name'], msg['ingredients'])
                             # await set_state(State.POURING)
                             add_drink(msg['uuid'], alcohol)
-                            await send_observer(msg['name'], msg['ingredients'])
+                            await broadcast_observer(msg['name'], msg['ingredients'])
                             asyncio.create_task(pour_cycle(msg['name'], msg['ingredients'], msg['outlet']))
                             await send_user(websocket, msg['uuid'])
 
