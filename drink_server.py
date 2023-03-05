@@ -19,8 +19,6 @@ from flow_tick_helper import amount_to_flow_ticks
 import os
 import math
 from os import path
-from watchdog.observers import Observer
-from watchdog.events import FileSystemEventHandler
 from ports import ports
 
 
@@ -301,7 +299,6 @@ drink_io_folder = str(loc)
 
 
 def load_config():
-
     global drinks, ingredients, songs, users
 
     with open(path.join(drink_io_folder, 'ingredients.json'), 'r') as f:
@@ -369,21 +366,6 @@ def save_drinks_safe():
     else:
         save_drinks = True
 
-
-class MyWatchdogMonitor(FileSystemEventHandler):
-    def __init__(self, f_load_config_from_files):
-        self.file_to_watch = 'ingredients.json'
-        self.f_load_config_from_files = f_load_config_from_files
-        
-    def on_modified(self, event):
-        if event.src_path.endswith(self.file_to_watch):
-            print('{} has been changed, refreshing config with up to date values'.format(self.file_to_watch), flush=True)
-            self.f_load_config_from_files()
-
-#event_handler = MyWatchdogMonitor(load_config_from_files)
-#observer = Observer()
-#observer.schedule(event_handler, path=drink_io_folder, recursive=False)
-#observer.start()
 
 load_config()
 sort_ingredients()
