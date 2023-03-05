@@ -17,7 +17,7 @@ if signal.signal(signal.SIGINT, signal.SIG_DFL):
 
 
 
-PORT = 8765
+PORT = 8766
 drinkr_server = '192.168.86.33' # drinkr
 if is_ray():
     drinkr_server = '192.168.86.210'
@@ -53,7 +53,20 @@ def drinkr_on_error(wsapp, error):
 
 
 def drinkr_on_message(wsapp, message):
-    print_blue('Got from drinkmaker:', message)
+    try:
+        message = json.loads(message)
+        if 'drinks' in message and 'ingredients' in message:
+            print_blue('Got drinkmaker drinks and ingredients')
+        if 'status' in message:
+            print(message['status'])
+            if message['status']['makerState'] == 'POURING':
+                print_blue('old shit, someone poured wrong port')
+        if 'uuid' in message and 'name' in message:
+            print(message)
+            print_green('vtube time!')
+
+    except:
+        print_stacktrace()
 
 
 dj_client = None
