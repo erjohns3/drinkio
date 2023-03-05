@@ -101,9 +101,9 @@ queue = []
 users = {}
 drinks = {}
 ingredients = {}
+
+observer_socket = None
 # song = vlc.MediaPlayer()
-# video_once = vlc.MediaPlayer()
-video_loop = False
 args = False
 
 ################################################# Setup pi
@@ -185,8 +185,6 @@ async def set_state(new_state):
             save_ingredients = False
             save_ingredients_file()
 
-    #video(old_state, new_state)
-
 ####################################
 
 RED_PIN = 9
@@ -218,16 +216,6 @@ async def light():
         pi.set_PWM_dutycycle(BLUE_PIN, blue*0.3)
         await asyncio.sleep(0.25)
     
-######################################
-    
-def video(old_state, new_state):
-    pass
-    # video_once.stop()
-    # video_once = vlc.MediaPlayer("video/make.mp4")
-    # video_once.play()
-
-    # video_loop = OMXPlayer('video/idle.mp4', '--loop')
-    # video_loop.quit()
 
 #######################################
 
@@ -521,7 +509,7 @@ def estimate_time(drink, outlet):
 
 
 async def pour_cycle(drink_name, ingredient_list, outlet):
-    global cancel_pour, song, video_once, cup, dirty
+    global cancel_pour, song, cup, dirty
 
     #################################
     print(drink_name, flush=True)
@@ -666,7 +654,8 @@ async def send_status(socket, uuid):
             'queue': queue,
             'makerState': state.name,
             'progress': 0,
-            'total': 0
+            'total': 0,
+            'drink': ''
         }
     }
     if state == State.QUEUED:
@@ -736,18 +725,59 @@ async def unwatched():
 
 #################################################
 
+
+async def init_observer(websocket, path):
+    global observer_socket
+
+    while True:
+        try:
+            msg_string = await websocket.recv()
+        except:
+            print("socket recv FAILED - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
+
+            if observer_socket == websocket:
+                observer_socket = None
+            break
+
+        try:
+            msg = json.loads(msg_string)
+        except:
+            print('NOT JSON: SKIP')
+            print(f'msg string: {msg_string}', flush=True)
+            continue
+
+        if 'uuid' in msg:
+            observer_socket = websocket
+
+
+async def send_observer(drink, ingredients):
+    uuid = queue[0]
+    message = {
+        'uuid': uuid,
+        'name': users[uuid]['name'],
+        'admin': users[uuid]['admin'],
+        'sex': users[uuid]['sex'],
+        'bac': get_bac(uuid),
+        'drink': drink,
+        'ingredients': ingredients
+    }
+
+    dump = json.dumps(message)
+    try:
+        if observer_socket:
+            await observer_socket.send(dump)
+    except:
+        print("socket send failed", flush=True)
+
+
 async def init(websocket, path):
     global state, queue, ready_timer, cancel_pour, ingredients, watchers, save_ingredients, save_users
 
     # if len(connection_list) == 0:
     #     print("first user on")
     
-    connection_list.append({'socket': websocket, 'uuid': False, 'watching': True})
+    connection_list.append({'socket': websocket, 'uuid': False, 'watching': False})
     print("init - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
-    watchers += 1
-    # print("watchers: " + str(watchers))
-    if watchers == 1:
-        await watched()
     
     message = {
         'drinks': drinks,
@@ -770,7 +800,7 @@ async def init(websocket, path):
                     #     print("last user off")
                     if connection_list[i]['watching'] == True:
                         watchers -= 1
-                        # print("watchers: " + str(watchers))
+                        print("watchers: " + str(watchers))
                         if watchers == 0:
                             await unwatched()
                     connection_list.pop(i)
@@ -817,7 +847,7 @@ async def init(websocket, path):
                     if connection['socket'] == websocket and connection['watching'] == False:
                         connection['watching'] = True
                         watchers += 1
-                        # print("watchers: " + str(watchers))
+                        print("watchers: " + str(watchers))
                         if watchers == 1:
                             await watched()
 
@@ -827,7 +857,7 @@ async def init(websocket, path):
                     if connection['socket'] == websocket and connection['watching'] == True:
                         connection['watching'] = False
                         watchers -= 1
-                        # print("watchers: " + str(watchers))
+                        print("watchers: " + str(watchers))
                         if watchers == 0:
                             await unwatched()
 
@@ -909,8 +939,9 @@ async def init(websocket, path):
                         if full:
                             tracking.DB.record_pour(msg['uuid'], msg['name'], msg['ingredients'])
                             # await set_state(State.POURING)
-                            asyncio.create_task(pour_cycle(msg['name'], msg['ingredients'], msg['outlet']))
                             add_drink(msg['uuid'], alcohol)
+                            await send_observer(msg['name'], msg['ingredients'])
+                            asyncio.create_task(pour_cycle(msg['name'], msg['ingredients'], msg['outlet']))
                             await send_user(websocket, msg['uuid'])
 
                 elif msg['type'] == "cancel":
@@ -942,6 +973,7 @@ import ssl
 async def start_async():
 
     start_server = await websockets.serve(init, "0.0.0.0", 8765)
+    await websockets.serve(init_observer, "0.0.0.0", 8766)
     # ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     # start_server = await websockets.serve(init, "0.0.0.0", 1235, ssl=ssl_context)
     asyncio.create_task(light())
