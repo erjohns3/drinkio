@@ -101,6 +101,8 @@ drinks = {}
 ingredients = {}
 
 observer_list = []
+
+order_num = 0
 # song = vlc.MediaPlayer()
 args = False
 
@@ -788,9 +790,10 @@ async def send_observer(socket, drink, ingredients):
         'admin': users[uuid]['admin'],
         'sex': users[uuid]['sex'],
         'bac': get_bac(uuid),
-        'drinks': get_drinks(uuid),
+        'drink_count': get_drinks(uuid),
         'drink': drink,
-        'ingredients': ingredients
+        'ingredients': ingredients,
+        'order_num': order_num
     }
 
     dump = json.dumps(message)
@@ -971,6 +974,7 @@ async def init(websocket, path):
                             # tracking.DB.record_pour(msg['uuid'], msg['name'], msg['ingredients'])
                             # await set_state(State.POURING)
                             add_drink(msg['uuid'], alcohol)
+                            order_num += 1
                             await broadcast_observer(msg['name'], msg['ingredients'])
                             asyncio.create_task(pour_cycle(msg['name'], msg['ingredients'], msg['outlet']))
                             await send_user(websocket, msg['uuid'])
