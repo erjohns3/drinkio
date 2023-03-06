@@ -804,7 +804,7 @@ async def send_observer(socket, drink, ingredients):
 
 
 async def init(websocket, path):
-    global state, queue, ready_timer, cancel_pour, ingredients, watchers, save_ingredients, save_users
+    global state, queue, ready_timer, cancel_pour, ingredients, watchers, save_ingredients, save_users, order_num
 
     # if len(connection_list) == 0:
     #     print("first user on")
