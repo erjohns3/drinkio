@@ -677,31 +677,30 @@ async def state_reset():
 
 # userState = NOLINE, OUTLINE, INLINE, FRONTLINE, POURING
 async def send_status(socket, uuid):
-    drinker_uuid = curr_order['uuid']
     message = {
-        'status': {
-            'queue': queue,
-            'makerState': state.name,
-            'progress': 0,
-            'total': 0,
-
-            'drink': curr_order['drink'],
-            'ingredients': curr_order['ingredients'],
-            'order_num': curr_order['num'],
-
-            'drinker_name': users[drinker_uuid]['name'],
-            'drinker_admin': users[drinker_uuid]['admin'],
-            'drinker_sex': users[drinker_uuid]['sex'],
-            'drinker_bac': get_bac(drinker_uuid),
-            'drinker_drinks': get_drinks(drinker_uuid),
-        }
+        'type': 'status',
+        'queue': queue,
+        'state': state.name,
     }
     if state == State.QUEUED:
-        message['status']['progress'] = max(0, time.time() - ready_time)
-        message['status']['total'] = ready_duration
+        message['progress'] = max(0, time.time() - ready_time)
+        message['total'] = ready_duration
     elif state == State.POURING or state == State.CLEANING:
-        message['status']['progress'] = max(0, time.time() - pour_time)
-        message['status']['total'] = pour_duration
+        message['progress'] = max(0, time.time() - pour_time)
+        message['total'] = pour_duration
+
+    if state == State.POURING:
+        drinker_uuid = curr_order['uuid']
+        message['drink'] = curr_order['drink'],
+        message['ingredients'] = curr_order['ingredients'],
+        message['order_num'] = curr_order['num'],
+
+        message['drinker_uuid'] = drinker_uuid,
+        message['drinker_name'] = users[drinker_uuid]['name'],
+        message['drinker_admin'] = users[drinker_uuid]['admin'],
+        message['drinker_sex'] = users[drinker_uuid]['sex'],
+        message['drinker_bac'] = get_bac(drinker_uuid),
+        message['drinker_drinks'] = get_drinks(drinker_uuid),
 
     dump = json.dumps(message)
     try:
@@ -712,7 +711,7 @@ async def send_status(socket, uuid):
 
 async def broadcast_status():
     for connection in connection_list:
-        print('broadcasting status to', connection['uuid'], flush=True)
+        # print('broadcasting status to', connection['uuid'], flush=True)
         if connection['uuid'] is not False:
             await send_status(connection['socket'], connection['uuid'])
 
@@ -724,8 +723,9 @@ async def broadcast_config():
 
 async def send_config(socket):
     message = {
+        'type': 'config',
         'drinks': drinks,
-        'ingredients': ingredients
+        'ingredients': ingredients,
     }
     dump = json.dumps(message)
     try:
@@ -737,14 +737,13 @@ async def send_config(socket):
 async def send_user(socket, uuid):
     user = users[uuid]
     message = {
-        'user': {
-            'name': user['name'],
-            'weight': user['weight'],
-            'sex': user['sex'],
-            'drinks': get_drinks(uuid),
-            'bac': get_bac(uuid),
-            'admin': user['admin']
-        }
+        'type': 'user',
+        'name': user['name'],
+        'weight': user['weight'],
+        'sex': user['sex'],
+        'drinks': get_drinks(uuid),
+        'bac': get_bac(uuid),
+        'admin': user['admin'],
     }
     dump = json.dumps(message)
     try:
@@ -804,18 +803,14 @@ async def init(websocket, path):
         # print("socket recv - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
         print(msg, flush=True)
         if 'type' in msg and 'uuid' in msg:
-            if msg['type'] == "query":
-                if 'agent' in msg:
-                    agent = msg['agent']
-                else:
-                    agent = 'unknown'
+            if msg['type'] == "query" and 'agent' in msg:
                 for connection in connection_list:
                     if connection['socket'] == websocket:
                         connection['uuid'] = msg['uuid']
                         break
                 if msg['uuid'] in users:
                     print("existing user: " + users[msg['uuid']]['name'])
-                    users[msg['uuid']]['agent'] = agent
+                    users[msg['uuid']]['agent'] = msg['agent']
                     await send_user(websocket, msg['uuid'])
                 else:
                     print("new user")
@@ -825,7 +820,7 @@ async def init(websocket, path):
                         'sex': "",
                         'drinks': [],
                         'admin': False,
-                        'agent': agent
+                        'agent': msg['agent']
                     }
                 # print(f"Agent: {users[msg['uuid']]['agent']}")
                 await send_config(websocket)
