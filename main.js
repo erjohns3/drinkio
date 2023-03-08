@@ -75,7 +75,7 @@ function socketInit() {
         console.log("socket message");
         let msg = JSON.parse(event.data);
         console.log(msg);
-        if (msg.drinks) {
+        if (msg.type == 'config') {
 
             drinks = msg.drinks;
             ingredients = msg.ingredients;
@@ -110,19 +110,19 @@ function socketInit() {
             }
         }
 
-        if (msg.status) {
+        if (msg.type == 'status') {
             let position = -1;
-            for(let i=0; i<msg.status.queue.length; i++){
-                if(msg.status.queue[i] == uuid){
+            for(let i=0; i<msg.queue.length; i++){
+                if(msg.queue[i] == uuid){
                     position = i;
                     break;
                 }
             }
             console.log(position);
 
-            if (position != queuePosition || msg.status.makerState != makerState) {
+            if (position != queuePosition || msg.state != makerState) {
                 queuePosition = position;
-                makerState = msg.status.makerState;
+                makerState = msg.state;
                 statusState.textContent = makerState;
 
                 if (detailElems['drinks'].expanded) {
@@ -148,8 +148,8 @@ function socketInit() {
             }
             
             if (makerState == "QUEUED") {
-                statusProgress = msg.status.progress;
-                statusTotal = msg.status.total;
+                statusProgress = msg.progress;
+                statusTotal = msg.total;
                 window.requestAnimationFrame(()=>{
                     statusBase.style.transitionDuration = "0s";
                     window.requestAnimationFrame(()=>{
@@ -166,12 +166,12 @@ function socketInit() {
                 });
             }
             else if (makerState == "POURING") {
-                statusProgress = msg.status.progress;
-                statusTotal = msg.status.total;
+                statusProgress = msg.progress;
+                statusTotal = msg.total;
                 window.requestAnimationFrame(()=>{
                     statusBase.style.transitionDuration = "0s";
                     window.requestAnimationFrame(()=>{
-                        statusBase.style.transform = "scaleX(" + (100 * statusProgress / msg.status.total) + "%)";
+                        statusBase.style.transform = "scaleX(" + (100 * statusProgress / statusTotal) + "%)";
                         statusBase.classList.remove("bar-queued", "bar-clean");
                         statusBase.classList.add("bar-pour");
                         window.requestAnimationFrame(()=>{
@@ -184,12 +184,12 @@ function socketInit() {
                 });
             }
             else if (makerState == "CLEANING") {
-                statusProgress = msg.status.progress;
-                statusTotal = msg.status.total;
+                statusProgress = msg.progress;
+                statusTotal = msg.total;
                 window.requestAnimationFrame(()=>{
                     statusBase.style.transitionDuration = "0s";
                     window.requestAnimationFrame(()=>{
-                        statusBase.style.transform = "scaleX(" + (100 * statusProgress / msg.status.total) + "%)";
+                        statusBase.style.transform = "scaleX(" + (100 * statusProgress / statusTotal) + "%)";
                         statusBase.classList.remove("bar-queued", "bar-pour");
                         statusBase.classList.add("bar-clean");
                         window.requestAnimationFrame(()=>{
@@ -206,34 +206,34 @@ function socketInit() {
             }
 
             if (queuePosition >= 0) {
-                statusQueue.textContent = "Queue: " + (queuePosition+1) + "/" + msg.status.queue.length;
+                statusQueue.textContent = "Queue: " + (queuePosition+1) + "/" + msg.queue.length;
                 statusDrink.textContent = queuedDrink.name;
                 statusOutlet.textContent = queuedDrink.outlet;
             } else {
-                statusQueue.textContent = "Queue: " + msg.status.queue.length;
+                statusQueue.textContent = "Queue: " + msg.queue.length;
                 statusDrink.textContent = "";
                 statusOutlet.textContent = "";
             }
         }
 
-        if (msg.user) {
-            userDrinks.textContent = decimal(msg.user.drinks, 1);
-            userBAC.textContent = decimal(msg.user.bac, 3);
+        if (msg.type == 'user') {
+            userDrinks.textContent = decimal(msg.drinks, 1);
+            userBAC.textContent = decimal(msg.bac, 3);
 
-            userNameInput.value = msg.user.name;
-            userWeightInput.value = msg.user.weight;
+            userNameInput.value = msg.name;
+            userWeightInput.value = msg.weight;
 
-            if(msg.user.admin && !admin){
+            if(msg.admin && !admin){
                 admin = true;
                 userAdmin.style.visibility = 'visible';
             }
 
-            if (msg.user.name != "" && drinkElems['__custom__'].nameElem.textContent == "Custom Drink") {
-                drinkElems['__custom__'].nameElem.textContent = msg.user.name + "'s Drink";
+            if (msg.name != "" && drinkElems['__custom__'].nameElem.textContent == "Custom Drink") {
+                drinkElems['__custom__'].nameElem.textContent = msg.name + "'s Drink";
             }
 
 
-            userSex = msg.user.sex;
+            userSex = msg.sex;
             if (userSex == "male") {
                 userFemaleButton.classList.remove("active");
                 userMaleButton.classList.add("active");
