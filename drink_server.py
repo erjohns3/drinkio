@@ -417,7 +417,7 @@ async def pour_drink(drink, outlet):
     try:
         if args.testing:
             print("pour_drink() skipped for testing", flush=True)
-            while True: # time.time() - pour_time < pour_duration:
+            while time.time() - pour_time < pour_duration:
                 if await check_cancel(): return
                 await asyncio.sleep(0.1)
                 if time.time() - pour_time > 3:
@@ -952,7 +952,6 @@ async def init(websocket, path):
                 elif msg['type'] == "cancel":
                     if state == State.POURING and queue[0] == msg['uuid']:
                         cancel_pour = True
-                        # queue[0] = "cancelled"
                         await set_state(State.CANCELLING)
 
     
