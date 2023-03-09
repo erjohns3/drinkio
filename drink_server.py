@@ -384,9 +384,16 @@ clean = {
 }
 
 async def check_cancel():
-    if pi is None:
-        return False
     global cancel_pour, tilt_curr
+
+    if args.testing:
+        if cancel_pour:
+            cancel_pour = False
+            
+            await asyncio.sleep(2)
+            
+            return True
+        return False
 
     if cancel_pour:
         cancel_pour = False
@@ -408,9 +415,13 @@ async def check_cancel():
 async def pour_drink(drink, outlet):
     global pan_curr, tilt_curr, ingredients, dirty, flow_ticks, save_ingredients
     try:
-        
-        if pi is None:
+        if args.testing:
             print("pour_drink() skipped for testing", flush=True)
+            while True: # time.time() - pour_time < pour_duration:
+                if await check_cancel(): return
+                await asyncio.sleep(0.1)
+                if time.time() - pour_time > 3:
+                    dirty = True
             return
 
         if outlet == 'basement':
@@ -559,18 +570,21 @@ async def pour_cycle(uuid, drink_name, ingredient_list, outlet):
             print("waiting for cup remove...")
             cup = True
             timeout = 0
-            while cup and timeout < 180:
-                pi.gpio_trigger(TRIGGER_PIN, 10, 1)
-                timeout += 0.5
-                await asyncio.sleep(0.5)
+            if args.testing:
+                await asyncio.sleep(2)
+            else:
+                while cup and timeout < 120:
+                    pi.gpio_trigger(TRIGGER_PIN, 10, 1)
+                    timeout += 0.1
+                    await asyncio.sleep(0.1)
                 
             print("cup removed")
 
         cancel_pour = False
 
         estimate_time(clean, outlet)
-        await set_state(State.CLEANING)
         queue[0] = "cleaning"
+        await set_state(State.CLEANING)
 
         print("pour clean:")
         print(clean, flush=True)
@@ -700,6 +714,7 @@ async def send_status(socket, uuid):
         message['drinker_sex'] = users[drinker_uuid]['sex']
         message['drinker_bac'] = get_bac(drinker_uuid)
         message['drinker_drinks'] = get_drinks(drinker_uuid)
+        message['drinker_order_count'] = len(users[drinker_uuid]['drinks'])
 
     dump = json.dumps(message)
     try:
@@ -937,7 +952,7 @@ async def init(websocket, path):
                 elif msg['type'] == "cancel":
                     if state == State.POURING and queue[0] == msg['uuid']:
                         cancel_pour = True
-                        queue[0] = "cancelled"
+                        # queue[0] = "cancelled"
                         await set_state(State.CANCELLING)
 
     

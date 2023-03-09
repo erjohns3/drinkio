@@ -74,7 +74,7 @@ function socketInit() {
     socket.onmessage = function (event) {
         console.log("socket message");
         let msg = JSON.parse(event.data);
-        // console.log(msg);
+        console.log(msg);
         if (msg.type == 'config') {
 
             drinks = msg.drinks;
@@ -148,58 +148,64 @@ function socketInit() {
             }
             
             if (makerState == "QUEUED") {
-                statusProgress = msg.progress;
-                statusTotal = msg.total;
-                window.requestAnimationFrame(()=>{
-                    statusBase.style.transitionDuration = "0s";
-                    window.requestAnimationFrame(()=>{
-                        statusBase.style.transform = "scaleX(" + (100 - (100 * statusProgress / statusTotal)) + "%)";
-                        statusBase.classList.remove("bar-pour", "bar-clean");
-                        statusBase.classList.add("bar-queued");
-                        window.requestAnimationFrame(()=>{
-                            statusBase.style.transitionDuration = (statusTotal - statusProgress) + "s";
-                            window.requestAnimationFrame(()=>{
-                                statusBase.style.transform = "scaleX(0%)";
-                            });
-                        });
-                    });
-                });
+                statusBaseAnimation.cancel();
+                let keyframes = new KeyframeEffect(
+                    statusBase,
+                    [
+                        { transform: "scaleX(100%)" },
+                        { transform: "scaleX(0%)" },
+                    ],
+                    {
+                        duration: 1000 * msg.total, 
+                        delay: -1000 * msg.progress,
+                    }
+                );
+                  
+                statusBaseAnimation = new Animation(keyframes);
+                statusBaseAnimation.play();
+                
+                statusBase.classList.remove("bar-pour", "bar-clean");
+                statusBase.classList.add("bar-queued");
             }
             else if (makerState == "POURING") {
-                statusProgress = msg.progress;
-                statusTotal = msg.total;
-                window.requestAnimationFrame(()=>{
-                    statusBase.style.transitionDuration = "0s";
-                    window.requestAnimationFrame(()=>{
-                        statusBase.style.transform = "scaleX(" + (100 * statusProgress / statusTotal) + "%)";
-                        statusBase.classList.remove("bar-queued", "bar-clean");
-                        statusBase.classList.add("bar-pour");
-                        window.requestAnimationFrame(()=>{
-                            statusBase.style.transitionDuration = (statusTotal - statusProgress) + "s";
-                            window.requestAnimationFrame(()=>{
-                                statusBase.style.transform = "scaleX(100%)";
-                            });
-                        });
-                    });
-                });
+                statusBaseAnimation.cancel();
+                let keyframes = new KeyframeEffect(
+                    statusBase,
+                    [
+                        { transform: "scaleX(0%)" },
+                        { transform: "scaleX(100%)" },
+                    ],
+                    {
+                        duration: 1000 * msg.total, 
+                        delay: -1000 * msg.progress,
+                    }
+                );
+                  
+                statusBaseAnimation = new Animation(keyframes);
+                statusBaseAnimation.play();
+                
+                statusBase.classList.remove("bar-queued", "bar-clean");
+                statusBase.classList.add("bar-pour");
             }
             else if (makerState == "CLEANING") {
-                statusProgress = msg.progress;
-                statusTotal = msg.total;
-                window.requestAnimationFrame(()=>{
-                    statusBase.style.transitionDuration = "0s";
-                    window.requestAnimationFrame(()=>{
-                        statusBase.style.transform = "scaleX(" + (100 * statusProgress / statusTotal) + "%)";
-                        statusBase.classList.remove("bar-queued", "bar-pour");
-                        statusBase.classList.add("bar-clean");
-                        window.requestAnimationFrame(()=>{
-                            statusBase.style.transitionDuration = (statusTotal - statusProgress) + "s";
-                            window.requestAnimationFrame(()=>{
-                                statusBase.style.transform = "scaleX(100%)";
-                            });
-                        });
-                    });
-                });
+                statusBaseAnimation.cancel();
+                let keyframes = new KeyframeEffect(
+                    statusBase,
+                    [
+                        { transform: "scaleX(0%)" },
+                        { transform: "scaleX(100%)" },
+                    ],
+                    {
+                        duration: 1000 * msg.total, 
+                        delay: -1000 * msg.progress,
+                    }
+                );
+                
+                statusBaseAnimation = new Animation(keyframes);
+                statusBaseAnimation.play();
+                
+                statusBase.classList.remove("bar-queued", "bar-pour");
+                statusBase.classList.add("bar-clean");
             }
             else {
                 statusBase.classList.remove("bar-pour", "bar-queued", "bar-clean");
@@ -484,7 +490,7 @@ class DrinkDetail extends HTMLElement {
     }
 
     changeQueue(outlet) {
-        queuedDrink.name = this.name;
+        queuedDrink.name = this.nameElem.value;
         queuedDrink.ingredients = {};
         for (let ingredient in this.ingredients) {
             queuedDrink.ingredients[ingredient] = this.ingredients[ingredient];
@@ -508,7 +514,7 @@ class DrinkDetail extends HTMLElement {
         let totalVolume = 0;
         let alcoholVolume = 0;
         this.same = true;
-        if (this.name != queuedDrink.name) {
+        if (this.nameElem.value != queuedDrink.name) {
             this.same = false;
         }
         let i = 0;
@@ -555,13 +561,13 @@ class DrinkDetail extends HTMLElement {
         }
         else if ((makerState == "QUEUED" || makerState == "CANCELLED" || makerState == "CLEANING") && queuePosition >= 0) {
             if (this.same && queuedDrink.outlet == 'basement') {
-                this.basementButton.textContent = "Remove Basement";
+                this.basementButton.textContent = "Remove Queue";
                 this.tubButton.textContent = "Change Hot Tub";
             } else if (this.same && queuedDrink.outlet == 'hottub') {
-                this.basementButton.textContent = "Change Basement";
+                this.basementButton.textContent = "Change Queue";
                 this.tubButton.textContent = "Remove Hot Tub";
             } else {
-                this.basementButton.textContent = "Change Basement";
+                this.basementButton.textContent = "Change Queue";
                 this.tubButton.textContent = "Change Hot Tub";
             }
         }
@@ -998,15 +1004,13 @@ var statusOutlet = document.getElementById("status-outlet");
 var statusButton = document.getElementById("status-button");
 statusButton.onclick = statusClick;
 
-var statusTimer = null;
-var statusProgress = 0;
-var statusTotal = 0;
-
 var queuedDrink = {
     name: "",
     ingredients: {},
     outlet: ""
 };
+
+var statusBaseAnimation = new Animation();
 
 ////////////////////////////////////////////////////////////////
 
