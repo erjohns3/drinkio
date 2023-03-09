@@ -479,5 +479,274 @@
         "drinks": [],
         "admin": false,
         "agent": "Mozilla/5.0 (X11; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/110.0"
+    },
+    "8efd56a2-83d7-f699-80f1-86e6fc22512a": {
+        "name": "",
+        "weight": 0.0,
+        "sex": "",
+        "drinks": [
+            {
+                "amount": 1.0000000000000002,
+                "time": 1678328689.3008623
+            },
+            {
+                "amount": 1.0000000000000002,
+                "time": 1678328841.5033429
+            },
+            {
+                "amount": 1.0000000000000002,
+                "time": 1678329049.6595562
+            },
+            {
+                "amount": 1.0000000000000002,
+                "time": 1678329139.8635511
+            },
+            {
+                "amount": 1.0583333333333331,
+                "time": 1678329243.743187
+            },
+            {
+                "amount": 1.0583333333333331,
+                "time": 1678329295.32645
+            },
+            {
+                "amount": 1.0583333333333331,
+                "time": 1678329365.8551495
+            },
+            {
+                "amount": 1.0583333333333331,
+                "time": 1678329384.799284
+            },
+            {
+                "amount": 1.0583333333333331,
+                "time": 1678329429.8057826
+            },
+            {
+                "amount": 1.0583333333333331,
+                "time": 1678329470.2526822
+            },
+            {
+                "amount": 1.0583333333333331,
+                "time": 1678329887.6746714
+            },
+            {
+                "amount": 1.0583333333333331,
+                "time": 1678330001.5985394
+            },
+            {
+                "amount": 1.0583333333333331,
+                "time": 1678330163.8590117
+            },
+            {
+                "amount": 1.0583333333333331,
+                "time": 1678330247.9082992
+            },
+            {
+                "amount": 1.0583333333333331,
+                "time": 1678330303.9221478
+            },
+            {
+                "amount": 1.0000000000000002,
+                "time": 1678330430.7905416
+            },
+            {
+                "amount": 1.0000000000000002,
+                "time": 1678330717.97453
+            }
+        ],
+        "admin": false,
+        "agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/110.0.0.0 Safari/537.36"
+    },
+    "listener-okcpjseqzt": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-ajzdklegny": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-bauenszxly": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-dacqjsuoxf": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-tfhwydmruv": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-cnolspbyxd": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-ebauxyoltz": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-rcuzogpkhf": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-ktwgxuhpya": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-jpsanetluf": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-qzmaowhnbf": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-dirwgcvthl": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-rvhzfmjsxg": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-rolwmpabgj": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-ojiqsxfvtz": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-fvcwzphaym": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-eyjkzwrofc": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-jprzkcgwud": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-nxuqtvlzrs": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-wlxafuzski": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-sdaxnocbef": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-ctxyzuqbvp": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-tsarnuplch": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
+    },
+    "listener-jsouknrdmy": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "python"
     }
 }
