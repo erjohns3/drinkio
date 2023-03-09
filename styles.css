@@ -849,20 +849,24 @@ drink-item {
     transform-origin: 0% 50%;
     transition: transform linear;
     will-change: transform, opacity;
+    opacity: 0;
 }
 
 .bar-queued {
     animation: flash 200ms 0s infinite;
     animation-direction: alternate;
     background-color: var(--color-pos);
+    opacity: 1;
 }
 
 .bar-pour {
     background-color: var(--color-a);
+    opacity: 1;
 }
 
 .bar-clean {
     background-color: var(--color-b);
+    opacity: 1;
 }
 
 .volume-label {

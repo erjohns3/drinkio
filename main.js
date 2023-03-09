@@ -74,7 +74,7 @@ function socketInit() {
     socket.onmessage = function (event) {
         console.log("socket message");
         let msg = JSON.parse(event.data);
-        console.log(msg);
+        // console.log(msg);
         if (msg.type == 'config') {
 
             drinks = msg.drinks;

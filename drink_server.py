@@ -211,7 +211,6 @@ rgb_state[State.CLEANING.value] = [255,64,0]
 
 async def light():
     if args.testing:
-        print('Exiting light thread for testing')
         return
 
     while True:
@@ -691,16 +690,16 @@ async def send_status(socket, uuid):
 
     if state == State.POURING:
         drinker_uuid = curr_order['uuid']
-        message['drink'] = curr_order['drink'],
-        message['ingredients'] = curr_order['ingredients'],
-        message['order_num'] = curr_order['num'],
+        message['drink'] = curr_order['drink']
+        message['ingredients'] = curr_order['ingredients']
+        message['order_num'] = curr_order['num']
 
-        message['drinker_uuid'] = drinker_uuid,
-        message['drinker_name'] = users[drinker_uuid]['name'],
-        message['drinker_admin'] = users[drinker_uuid]['admin'],
-        message['drinker_sex'] = users[drinker_uuid]['sex'],
-        message['drinker_bac'] = get_bac(drinker_uuid),
-        message['drinker_drinks'] = get_drinks(drinker_uuid),
+        message['drinker_uuid'] = drinker_uuid
+        message['drinker_name'] = users[drinker_uuid]['name']
+        message['drinker_admin'] = users[drinker_uuid]['admin']
+        message['drinker_sex'] = users[drinker_uuid]['sex']
+        message['drinker_bac'] = get_bac(drinker_uuid)
+        message['drinker_drinks'] = get_drinks(drinker_uuid)
 
     dump = json.dumps(message)
     try:
