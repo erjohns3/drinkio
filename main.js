@@ -125,6 +125,18 @@ function socketInit() {
                 makerState = msg.state;
                 statusState.textContent = makerState;
 
+                if(queuePosition == 0 && (makerState == "CANCELLING" || makerState == "FINISHED")){
+                    orderState = 4;
+                }else if(queuePosition == 0 && makerState == "POURING"){
+                    orderState = 3;
+                }else if(queuePosition == 0){
+                    orderState = 2;
+                }else if(queuePosition > 0){
+                    orderState = 1;
+                }else{
+                    orderState = 0;
+                }
+
                 if (detailElems['drinks'].expanded) {
                     detailElems['drinks'].updateButtons();
                 }
@@ -132,11 +144,11 @@ function socketInit() {
                     detailElems['ingredients'].updateButtons();
                 }
                 
-                if (makerState == "QUEUED" && queuePosition == 0) {
+                if (orderState == 2) {
                     statusButton.classList.remove("grey", "cancel");
                     statusButton.classList.add("pour");
                     statusButton.textContent = "Pour";
-                } else if (makerState == "POURING" && queuePosition == 0) {
+                } else if (orderState == 3) {
                     statusButton.classList.remove("grey", "pour");
                     statusButton.classList.add("cancel");
                     statusButton.textContent = "Cancel";
@@ -211,7 +223,7 @@ function socketInit() {
                 statusBase.classList.remove("bar-pour", "bar-queued", "bar-clean");
             }
 
-            if (queuePosition >= 0) {
+            if (orderState >= 1) {
                 statusQueue.textContent = "Queue: " + (queuePosition+1) + "/" + msg.queue.length;
                 statusDrink.textContent = queuedDrink.name;
                 statusOutlet.textContent = queuedDrink.outlet;
@@ -496,7 +508,7 @@ class DrinkDetail extends HTMLElement {
             queuedDrink.ingredients[ingredient] = this.ingredients[ingredient];
         }
         queuedDrink.outlet = outlet;
-        if (queuePosition >= 0) {
+        if (orderState >= 1) {
             statusDrink.textContent = queuedDrink.name;
             statusOutlet.textContent = queuedDrink.outlet;
         }
@@ -554,12 +566,10 @@ class DrinkDetail extends HTMLElement {
     }
 
     updateButtons() {
-        
-        if (queuePosition < 0) {
+        if (orderState == 0) {
             this.basementButton.textContent = "Add Queue";
             this.tubButton.textContent = "Add Hot Tub";
-        }
-        else if ((makerState == "QUEUED" || makerState == "CANCELLED" || makerState == "CLEANING") && queuePosition >= 0) {
+        } else {
             if (this.same && queuedDrink.outlet == 'basement') {
                 this.basementButton.textContent = "Remove Queue";
                 this.tubButton.textContent = "Change Hot Tub";
@@ -571,7 +581,8 @@ class DrinkDetail extends HTMLElement {
                 this.tubButton.textContent = "Change Hot Tub";
             }
         }
-        if (makerState == "POURING" && queuePosition == 0) {
+
+        if (orderState >= 3) {
             this.basementButton.classList.add("grey");
             this.tubButton.classList.add("grey");
         }else{
@@ -585,11 +596,11 @@ class DrinkDetail extends HTMLElement {
         if (this.empty) {
             return;
         }
-        if (queuePosition < 0) {
+        if (orderState == 0) {
             this.changeQueue(outlet);
             this.addQueue();
         }
-        else if (makerState == "QUEUED" && queuePosition >= 0) {
+        else if (orderState == 1 || orderState == 2) {
             if (this.same && queuedDrink.outlet == outlet) {
                 this.removeQueue();
             } else {
@@ -746,7 +757,7 @@ customElements.define('ingredient-item', IngredientItem);
 
 
 function statusClick() {
-    if (makerState == "QUEUED" && queuePosition == 0) {
+    if (orderState == 2) {
         let msg = {
             uuid: uuid,
             type: "pour",
@@ -755,7 +766,7 @@ function statusClick() {
             outlet: queuedDrink.outlet
         };
         socket.send(JSON.stringify(msg));
-    } else if (makerState == "POURING" && queuePosition == 0) {
+    } else if (orderState == 3) {
         let msg = {
             uuid: uuid,
             type: "cancel"
@@ -840,6 +851,7 @@ detailElems['ingredients'] = document.getElementById("detail-ingredients");
 var queuePosition = -1;
 var queueFront = false;
 var makerState = "";
+var orderState = -1;
 
 /////////////////////////////////////////
 
