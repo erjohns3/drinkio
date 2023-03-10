@@ -714,33 +714,20 @@ drink-item {
 }
 
 .item-button {
-    position: absolute;
-    font-size: 2vh;
     height: 10%;
     bottom: 5%;
-    line-height: 340%;
+    line-height: 280%;
     width: 42%;
-    overflow: hidden;
-    border-radius: 1vh;
-    text-align: center;
-    box-shadow: hsla(0, 0%, 0%, 0.5) 0 0 1vh 0vh;
-    /* will-change: transform, opacity; */
 }
 
 .tub-button {
     left: 5%;
     background-color: var(--color-b);
-    opacity: 25%;
 }
 
 .basement-button {
     right: 5%;
     background-color: var(--color-c);
-}
-
-.item-button:active {
-    transform: scale(0.97);
-    opacity: 50%;
 }
 
 #status {
@@ -754,35 +741,42 @@ drink-item {
     box-shadow: hsla(0, 0%, 0%, 0.5) 0 0 2vh 1vh;
 }
 
-#status-button {
+button {
     position: absolute;
     font-size: 2.5vh;
+    border-radius: 1vh;
+    text-align: center;
+    font-family: 'Roboto', sans-serif;
+    box-shadow: hsla(0, 0%, 0%, 0.5) 0 0 1vh 0vh;
+    will-change: opacity;
+    border: none;
+}
+
+button:disabled {
+    opacity: 25%;
+}
+
+button:active {
+    transform: scale(0.97);
+    opacity: 50%;
+}
+
+#status-button {
     height: 78%;
     top: 11%;
     right: 2%;
     width: 30%;
     line-height: 280%;
-    overflow: hidden;
-    border-radius: 1vh;
-    text-align: center;
-    box-shadow: hsla(0, 0%, 0%, 0.5) 0 0 1vh 0vh;
-    will-change: opacity;
     background-color: var(--color-pos);
 }
 
 #status-button.pour {
-    animation: flash 200ms 0s infinite;
-    animation-direction: alternate;
+    animation: flash 200ms 0s alternate infinite;
     background-color: var(--color-pos);
 }
 
 #status-button.cancel {
     background-color: var(--color-neg);
-}
-
-#status-button:active {
-    transform: scale(0.97);
-    opacity: 50%;
 }
 
 #status-queue {
@@ -1002,10 +996,6 @@ input[type=number] {
 
 #page-view.noscroll {
     overflow-x: hidden;
-}
-
-.grey {
-    opacity: 25%;
 }
 
 /* Animation Keyframes*/
