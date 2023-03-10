@@ -145,16 +145,16 @@ function socketInit() {
                 }
                 
                 if (orderState == 2) {
-                    statusButton.classList.remove("grey", "cancel");
-                    statusButton.classList.add("pour");
+                    statusButton.className = "pour";
+                    statusButton.disabled = false;
                     statusButton.textContent = "Pour";
                 } else if (orderState == 3) {
-                    statusButton.classList.remove("grey", "pour");
-                    statusButton.classList.add("cancel");
+                    statusButton.className = "cancel";
+                    statusButton.disabled = false;
                     statusButton.textContent = "Cancel";
                 } else {
-                    statusButton.classList.remove("cancel", "pour");
-                    statusButton.classList.add("grey");
+                    statusButton.className = "";
+                    statusButton.disabled = true;
                     statusButton.textContent = "Pour";
                 }
             }
@@ -583,11 +583,11 @@ class DrinkDetail extends HTMLElement {
         }
 
         if (orderState >= 3) {
-            this.basementButton.classList.add("grey");
-            this.tubButton.classList.add("grey");
+            this.basementButton.disabled = true;
+            // this.tubButton.disabled = true;
         }else{
-            this.basementButton.classList.remove("grey");
-            this.tubButton.classList.remove("grey");
+            this.basementButton.disabled = false;
+            // this.tubButton.disabled = false;
         }
     }
 
