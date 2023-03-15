@@ -100,9 +100,6 @@ users = {}
 drinks = {}
 ingredients = {}
 
-# song = vlc.MediaPlayer()
-args = False
-
 curr_order = {
     'uuid': '',
     'num': 0,
@@ -110,6 +107,11 @@ curr_order = {
     'ingredients': [],
     'outlet': ''
 }
+
+# song = vlc.MediaPlayer()
+args = False
+
+
 
 ################################################# Setup pi
 
@@ -152,6 +154,7 @@ dirty = False
 save_drinks = False
 save_ingredients = False
 save_users = False
+save_order = False
 
 pump_pulse = None
 
@@ -176,7 +179,7 @@ def flow_rise(pin, level, tick):
 ##########################################
 
 async def set_state(new_state):
-    global state, save_drinks, save_ingredients, save_users
+    global state, save_drinks, save_ingredients, save_users, save_order
 
     old_state = state
     state = new_state
@@ -193,6 +196,9 @@ async def set_state(new_state):
         if save_drinks:
             save_drinks = False
             save_drinks_file()
+        if save_order:
+            save_order = False
+            save_order_file()
 
 ####################################
 
@@ -305,7 +311,7 @@ drink_io_folder = str(loc)
 
 
 def load_config():
-    global drinks, ingredients, songs, users
+    global drinks, ingredients, songs, users, curr_order
 
     with open(path.join(drink_io_folder, 'ingredients.json'), 'r') as f:
         ingredients = json.loads(f.read())
@@ -318,6 +324,9 @@ def load_config():
 
     with open(path.join(drink_io_folder, 'users.json'), 'r') as f:
         users = json.loads(f.read())
+
+    with open(path.join(drink_io_folder, 'order.json'), 'r') as f:
+        curr_order = json.loads(f.read())
 
 # helper functions
 
@@ -348,6 +357,12 @@ def save_users_file():
         json.dump(users, f, indent=4)
         print("----save user done----", flush=True)
 
+def save_order_file():
+    print("----save order start----", flush=True)
+    with open(path.join(drink_io_folder, 'order.json'), 'w') as f:
+        json.dump(curr_order, f, indent=4)
+        print("----save order done----", flush=True)
+
 def save_users_safe():
     global save_users
     if state == State.UNWATCHED or state == State.STANDBY:
@@ -371,6 +386,14 @@ def save_drinks_safe():
         save_drinks_file()
     else:
         save_drinks = True
+
+def save_order_safe():
+    global save_order
+    if state == State.UNWATCHED or state == State.STANDBY:
+        save_order = False
+        save_order_file()
+    else:
+        save_order = True
 
 
 load_config()
@@ -413,7 +436,7 @@ async def check_cancel():
     return False
 
 async def pour_drink(drink, outlet):
-    global pan_curr, tilt_curr, ingredients, dirty, flow_ticks, save_ingredients
+    global pan_curr, tilt_curr, ingredients, dirty, flow_ticks
     try:
         if args.testing:
             print("pour_drink() skipped for testing", flush=True)
@@ -571,7 +594,7 @@ async def pour_cycle(uuid, drink_name, ingredient_list, outlet):
             cup = True
             timeout = 0
             if args.testing:
-                await asyncio.sleep(2)
+                await asyncio.sleep(5)
             else:
                 while cup and timeout < 120:
                     pi.gpio_trigger(TRIGGER_PIN, 10, 1)
@@ -781,7 +804,7 @@ async def unwatched():
 
 
 async def init(websocket, path):
-    global state, queue, ready_timer, cancel_pour, ingredients, watchers, save_ingredients, save_users
+    global state, queue, ready_timer, cancel_pour, ingredients, watchers
 
     # if len(connection_list) == 0:
     #     print("first user on")
