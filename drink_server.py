@@ -327,6 +327,7 @@ def load_config():
 
     with open(path.join(drink_io_folder, 'order.json'), 'r') as f:
         curr_order = json.loads(f.read())
+        curr_order['num'] += 1
 
 # helper functions
 
@@ -582,7 +583,6 @@ async def pour_cycle(uuid, drink_name, ingredient_list, outlet):
     await set_state(State.POURING)
 
     await pour_drink(ingredient_list, outlet)
-    #await asyncio.sleep(10)
     print("drink done", flush=True)
     #song.stop()
 
@@ -615,6 +615,8 @@ async def pour_cycle(uuid, drink_name, ingredient_list, outlet):
         print("clean done", flush=True)
 
         dirty = False
+
+    save_order_safe()
 
     await state_reset()
 
@@ -748,7 +750,6 @@ async def send_status(socket, uuid):
 
 async def broadcast_status():
     for connection in connection_list:
-        # print('broadcasting status to', connection['uuid'], flush=True)
         if connection['uuid'] is not False:
             await send_status(connection['socket'], connection['uuid'])
 
