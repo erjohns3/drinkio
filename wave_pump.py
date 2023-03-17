@@ -24,6 +24,8 @@ ENABLE_PIN = 22
 PUMP_PIN = 27
 PUMP_FREQ = 400
 
+pi.set_mode(PUMP_PIN, pigpio.OUTPUT)
+
 flow_pulse = int(sys.argv[1])
 
 print(f'flow pulse: {flow_pulse}')

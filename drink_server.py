@@ -244,6 +244,8 @@ def setup_pigpio():
     if not pi.connected:
         exit()
 
+    pi.set_mode(PUMP_PIN, pigpio.OUTPUT)
+
     pulse_len = round(1000000/PUMP_FREQ/2)
     pi.wave_add_generic([
         pigpio.pulse(1<<PUMP_PIN, 0, pulse_len),
