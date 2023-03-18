@@ -271,6 +271,9 @@ def setup_pigpio():
     pi.set_mode(TRIGGER_PIN, pigpio.OUTPUT)
     pi.write(TRIGGER_PIN, 0)
 
+    pi.set_mode(PAN_PIN, pigpio.OUTPUT)
+    pi.set_mode(TILT_PIN, pigpio.OUTPUT)
+
     pi.set_mode(RED_PIN, pigpio.OUTPUT)
     pi.set_mode(GREEN_PIN, pigpio.OUTPUT)
     pi.set_mode(BLUE_PIN, pigpio.OUTPUT)
