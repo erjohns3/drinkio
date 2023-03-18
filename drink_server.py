@@ -15,7 +15,6 @@ import subprocess
 # from omxplayer.player import OMXPlayer
 from enum import Enum
 import argparse
-from flow_tick_helper import amount_to_flow_ticks
 import os
 import math
 from os import path
@@ -119,7 +118,10 @@ VALVE_PIN = 6
 
 ENABLE_PIN = 22
 PUMP_PIN = 27
+
 PUMP_FREQ = 400
+PUMP_RATE = 0.000854
+TUBE_VOLUME = 0.773
 
 FLOW_PIN = 17
 FLOW_PERIOD = 0.25
@@ -132,9 +134,6 @@ TILT_UP = 1200
 TILT_DOWN = 1500
 TILT_SPEED = 300
 SERVO_PERIOD = 0.02
-
-PUMP_RATE = 0.0010149108485
-TUBE_VOLUME = 0.581
 
 pan_curr = ports[18]
 tilt_curr = TILT_UP
@@ -482,7 +481,7 @@ async def pour_drink(drink, outlet):
                 pause -= SERVO_PERIOD
 
             await asyncio.sleep(max(pause, 0.5))
-
+            
             pi.wave_tx_stop()
 
             pump_rises = round((drink[ingredient] + TUBE_VOLUME) / PUMP_RATE)
@@ -526,9 +525,9 @@ async def pour_drink(drink, outlet):
 
             if flow_ticks < flow_min:
                 print("ingredient empty", flush=True)
-                ingredients[ingredient]["empty"] = True
-                save_ingredients_safe()
-                await broadcast_config()
+                # ingredients[ingredient]["empty"] = True
+                # save_ingredients_safe()
+                # await broadcast_config()
 
         await asyncio.sleep(clear_time[outlet])
         pi.wave_tx_stop()
