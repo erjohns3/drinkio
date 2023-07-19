@@ -19,6 +19,8 @@ import os
 import math
 from os import path
 from ports import ports
+import board
+import adafruit_mprls
 
 
 class State(Enum):
@@ -110,22 +112,17 @@ curr_order = {
 # song = vlc.MediaPlayer()
 args = False
 
-
-
 ################################################# Setup pi
 
 VALVE_PIN = 6
 
 ENABLE_PIN = 22
 PUMP_PIN = 27
+DIR_PIN = 4
 
 PUMP_FREQ = 400
 PUMP_RATE = 0.000854
 TUBE_VOLUME = 0.773
-
-FLOW_PIN = 17
-FLOW_PERIOD = 0.25
-FLOW_TIMEOUT = 0.25
 
 PAN_PIN = 12
 PAN_SPEED = 500
@@ -139,14 +136,15 @@ pan_curr = ports[18]
 tilt_curr = TILT_UP
 
 pi = None
+mpr = None
+
+PRESSURE_AIR = 900
 
 TRIGGER_PIN = 23
 ECHO_PIN = 24
 
 trigger_start = 0
 cup = True
-
-flow_ticks = 0
 
 dirty = False
 
@@ -167,13 +165,6 @@ def echo(pin, level, tick):
             cup = True
         else:
             cup = False
-
-####################################################
-
-def flow_rise(pin, level, tick):
-    global flow_ticks
-    if level < 2:
-        flow_ticks += 1
 
 ##########################################
 
@@ -237,11 +228,14 @@ async def light():
 #######################################
 
 def setup_pigpio():
-    global pi, pump_pulse
+    global pi, mpr, pump_pulse
 
     pi = pigpio.pi()
     if not pi.connected:
         exit()
+
+    i2c = board.I2C()
+    mpr = adafruit_mprls.MPRLS(i2c, psi_min=0, psi_max=25)
 
     pi.set_mode(PUMP_PIN, pigpio.OUTPUT)
 
@@ -258,10 +252,8 @@ def setup_pigpio():
     pi.set_mode(VALVE_PIN, pigpio.OUTPUT)
     pi.write(VALVE_PIN, 1)
 
-    pi.set_mode(FLOW_PIN, pigpio.INPUT)
-    pi.set_pull_up_down(FLOW_PIN, pigpio.PUD_OFF)
-    pi.callback(FLOW_PIN, pigpio.EITHER_EDGE, flow_rise)
-    # pi.set_watchdog(FLOW_PIN, int(FLOW_TIMEOUT*1000))
+    pi.set_mode(DIR_PIN, pigpio.OUTPUT)
+    pi.write(DIR_PIN, 1)
 
     pi.set_mode(ECHO_PIN, pigpio.INPUT)
     pi.set_pull_up_down(ECHO_PIN, pigpio.PUD_OFF)
@@ -441,102 +433,104 @@ async def check_cancel():
     return False
 
 async def pour_drink(drink, outlet):
-    global pan_curr, tilt_curr, ingredients, dirty, flow_ticks
-    try:
-        if args.testing:
-            print("pour_drink() skipped for testing", flush=True)
-            while time.time() - pour_time < pour_duration:
-                if await check_cancel(): return
-                await asyncio.sleep(0.1)
-                if time.time() - pour_time > 3:
-                    dirty = True
-            return
-
-        if outlet == 'basement':
-            pi.write(VALVE_PIN, 1)
-            print("outlet: basement")
-        elif outlet == 'hottub':
-            pi.write(VALVE_PIN, 0)
-            print("outlet: hot tub")
-
-        pi.write(ENABLE_PIN, 0)
-
-        for ingredient in drink:
+    global pan_curr, tilt_curr, ingredients, dirty
+    # try:
+    if args.testing:
+        print("pour_drink() skipped for testing", flush=True)
+        while time.time() - pour_time < pour_duration:
             if await check_cancel(): return
-            if drink[ingredient] <= 0: continue
-            pan_goal = ports[ingredients[ingredient]["port"]]
-            print("Ingredient: {}, Angle: {}, Amount: {}".format(ingredient, ports[ingredients[ingredient]["port"]], drink[ingredient]), flush=True)
-            print("pan align: {} -> {}".format(pan_curr, pan_goal), flush=True)
+            await asyncio.sleep(0.1)
+            if time.time() - pour_time > 3:
+                dirty = True
+        return
 
-            await asyncio.sleep(0.5)
-            pause = 2
-            while pan_curr != pan_goal:
-                if await check_cancel(): return
-                if pan_goal > pan_curr:
-                    pan_curr = min(pan_curr + (PAN_SPEED * SERVO_PERIOD), pan_goal)
-                else:
-                    pan_curr = max(pan_curr - (PAN_SPEED * SERVO_PERIOD), pan_goal)
-                pi.set_servo_pulsewidth(PAN_PIN, int(pan_curr))
-                await asyncio.sleep(SERVO_PERIOD)
-                pause -= SERVO_PERIOD
+    if outlet == 'basement':
+        pi.write(VALVE_PIN, 1)
+        print("outlet: basement")
+    elif outlet == 'hottub':
+        pi.write(VALVE_PIN, 0)
+        print("outlet: hot tub")
 
-            await asyncio.sleep(max(pause, 0.5))
-            
-            pi.wave_tx_stop()
+    pi.write(ENABLE_PIN, 0)
 
-            pump_rises = round((drink[ingredient] + TUBE_VOLUME) / PUMP_RATE)
-            flow_min = (drink[ingredient] * 21.38) - 8
-            print("pump time: {} - {}".format(drink[ingredient], pump_rises), flush=True)
+    for ingredient in drink:
+        if await check_cancel(): return
+        if drink[ingredient] <= 0: continue
+        pan_goal = ports[ingredients[ingredient]["port"]]
+        print("Ingredient: {}, Angle: {}, Amount: {}".format(ingredient, ports[ingredients[ingredient]["port"]], drink[ingredient]), flush=True)
+        print("pan align: {} -> {}".format(pan_curr, pan_goal), flush=True)
 
-            while tilt_curr != TILT_DOWN:
-                if await check_cancel(): return
-                tilt_curr = min(tilt_curr + (TILT_SPEED * SERVO_PERIOD), TILT_DOWN)
-                pi.set_servo_pulsewidth(TILT_PIN, int(tilt_curr))
-                await asyncio.sleep(SERVO_PERIOD)
+        await asyncio.sleep(0.5)
+        pause = 2
+        while pan_curr != pan_goal:
+            if await check_cancel(): return
+            if pan_goal > pan_curr:
+                pan_curr = min(pan_curr + (PAN_SPEED * SERVO_PERIOD), pan_goal)
+            else:
+                pan_curr = max(pan_curr - (PAN_SPEED * SERVO_PERIOD), pan_goal)
+            pi.set_servo_pulsewidth(PAN_PIN, int(pan_curr))
+            await asyncio.sleep(SERVO_PERIOD)
+            pause -= SERVO_PERIOD
 
-            dirty = True
-            flow_ticks = 0
-
-            pi.wave_chain([
-                255, 0, 
-                pump_pulse,
-                255, 1, pump_rises & 255, pump_rises >> 8
-            ])
-
-            while pi.wave_tx_busy():
-                if await check_cancel(): return
-                await asyncio.sleep(FLOW_PERIOD)
-
-            pi.wave_tx_stop()
-            print(f'flow min: {flow_min}, actual : {flow_ticks}')
-
-            while tilt_curr != TILT_UP:
-                tilt_curr = max(tilt_curr - (TILT_SPEED * SERVO_PERIOD), TILT_UP)
-                pi.set_servo_pulsewidth(TILT_PIN, int(tilt_curr))
-                await asyncio.sleep(SERVO_PERIOD)
-
-            print("tilt up done", flush=True)
-
-            pi.wave_chain([
-                255, 0, 
-                pump_pulse,
-                255, 3
-            ])
-
-            if flow_ticks < flow_min:
-                print("ingredient empty", flush=True)
-                # ingredients[ingredient]["empty"] = True
-                # save_ingredients_safe()
-                # await broadcast_config()
-
-        await asyncio.sleep(clear_time[outlet])
+        await asyncio.sleep(max(pause, 0.5))
+        
         pi.wave_tx_stop()
-        pi.write(ENABLE_PIN, 1)
 
-        print(f'actual: {time.time() - pour_time}, target: {pour_duration}', flush=True)
+        pump_rises = round((drink[ingredient] + TUBE_VOLUME) / PUMP_RATE)
+        print("pump time: {} - {}".format(drink[ingredient], pump_rises), flush=True)
 
-    except:
-        print("pour drink exception", flush=True)
+        while tilt_curr != TILT_DOWN:
+            if await check_cancel(): return
+            tilt_curr = min(tilt_curr + (TILT_SPEED * SERVO_PERIOD), TILT_DOWN)
+            pi.set_servo_pulsewidth(TILT_PIN, int(tilt_curr))
+            await asyncio.sleep(SERVO_PERIOD)
+
+        dirty = True
+        pressure_min = 10000
+
+        pi.wave_chain([
+            255, 0, 
+            pump_pulse,
+            255, 1, pump_rises & 255, pump_rises >> 8
+        ])
+
+        while pi.wave_tx_busy():
+            if await check_cancel(): return
+            pressure_curr = mpr.pressure
+            pressure_min = min(pressure_min, pressure_curr)
+            print(f'curr: {pressure_curr}, min: {pressure_min}')
+            await asyncio.sleep(0.1)
+
+        pi.wave_tx_stop()
+        print(f'pressure min: {pressure_min}')
+
+        while tilt_curr != TILT_UP:
+            tilt_curr = max(tilt_curr - (TILT_SPEED * SERVO_PERIOD), TILT_UP)
+            pi.set_servo_pulsewidth(TILT_PIN, int(tilt_curr))
+            await asyncio.sleep(SERVO_PERIOD)
+
+        print("tilt up done", flush=True)
+
+        pi.wave_chain([
+            255, 0, 
+            pump_pulse,
+            255, 3
+        ])
+
+        if pressure_min >= PRESSURE_AIR:
+            print("ingredient empty", flush=True)
+            ingredients[ingredient]["empty"] = True
+            save_ingredients_safe()
+            await broadcast_config()
+
+    await asyncio.sleep(clear_time[outlet])
+    pi.wave_tx_stop()
+    pi.write(ENABLE_PIN, 1)
+
+    print(f'actual: {time.time() - pour_time}, target: {pour_duration}', flush=True)
+
+    # except:
+    #     print("pour drink exception", flush=True)
 
 
 def estimate_time(drink, outlet):

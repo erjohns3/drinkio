@@ -1,7 +1,9 @@
 {
-    "uuid": "",
-    "num": 100,
-    "drink": "",
-    "ingredients": [],
-    "outlet": ""
+    "uuid": "a6313fa7-2dfa-28a-3abb-7f6f9d773be5",
+    "num": 321,
+    "drink": "Water",
+    "ingredients": {
+        "water": 3
+    },
+    "outlet": "basement"
 }

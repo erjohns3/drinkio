@@ -272,5 +272,16 @@
         "lime juice": 0.5,
         "triple sec": 0.5,
         "vodka": 1.4
+    },
+    "Custom Drink": {
+        "cranberry juice": 4,
+        "lime juice": 2,
+        "sprite": 4.2
+    },
+    "Mexican Firing Squad": {
+        "tequila": 2.1,
+        "grenadine syrup": 0.6,
+        "lime juice": 0.6,
+        "triple sec": 0.3
     }
 }
