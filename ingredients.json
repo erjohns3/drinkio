@@ -1,12 +1,12 @@
 {
     "peach schnapps": {
         "port": 6,
-        "empty": false,
+        "empty": true,
         "abv": 0.15
     },
     "grenadine syrup": {
         "port": 7,
-        "empty": false,
+        "empty": true,
         "abv": 0
     },
     "tequila": {
@@ -16,52 +16,52 @@
     },
     "kahlua": {
         "port": 10,
-        "empty": false,
+        "empty": true,
         "abv": 0.2
     },
     "whiskey": {
         "port": 11,
-        "empty": false,
+        "empty": true,
         "abv": 0.4
     },
     "gin": {
         "port": 12,
-        "empty": false,
+        "empty": true,
         "abv": 0.4
     },
     "cranberry juice": {
         "port": 13,
-        "empty": false,
+        "empty": true,
         "abv": 0.0
     },
     "sprite": {
         "port": 14,
-        "empty": false,
+        "empty": true,
         "abv": 0.0
     },
     "simple syrup": {
         "port": 15,
-        "empty": false,
+        "empty": true,
         "abv": 0.0
     },
     "coke": {
         "port": 16,
-        "empty": false,
+        "empty": true,
         "abv": 0.0
     },
     "lime juice": {
         "port": 17,
-        "empty": false,
+        "empty": true,
         "abv": 0.0
     },
     "water": {
         "port": 18,
-        "empty": false,
+        "empty": true,
         "abv": 0.0
     },
     "lemon juice": {
         "port": 19,
-        "empty": false,
+        "empty": true,
         "abv": 0.0
     },
     "orange juice": {
@@ -76,22 +76,22 @@
     },
     "dark rum": {
         "port": 22,
-        "empty": false,
+        "empty": true,
         "abv": 0.35
     },
     "vodka": {
         "port": 23,
-        "empty": false,
+        "empty": true,
         "abv": 0.4
     },
     "mint syrup": {
         "port": 24,
-        "empty": false,
+        "empty": true,
         "abv": 0.0
     },
     "white rum": {
         "port": 25,
-        "empty": false,
+        "empty": true,
         "abv": 0.4
     },
     "maraschino": {
@@ -111,7 +111,7 @@
     },
     "agave syrup": {
         "port": 31,
-        "empty": false,
+        "empty": true,
         "abv": 0.0
     },
     "creme de la violet": {
@@ -121,12 +121,12 @@
     },
     "blue curacao": {
         "port": 34,
-        "empty": false,
+        "empty": true,
         "abv": 0.2
     },
     "triple sec": {
         "port": 35,
-        "empty": false,
+        "empty": true,
         "abv": 0.15
     },
     "gingerale": {
