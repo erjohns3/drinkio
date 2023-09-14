@@ -43,6 +43,8 @@ print(f'steps: {steps}')
 
 pulses = []
 
+freq = tick / sec
+
 freq_low = 10
 freq_high = 500
 freq_accel = 10
