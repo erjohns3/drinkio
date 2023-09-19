@@ -11,8 +11,8 @@ joint_pul_pins =    [13, 23, 17, 26]
 
 joint_mult = [200/(2*math.pi), 51*200/(2*math.pi), 19*200/(2*math.pi), 200/(2*math.pi)]
 
-max_acc = [0.1, 10, 2.5, 0.1]
-max_vel = [10, 10, 2.5, 10]
+max_acc = [50, 1, 2.5, 50]
+max_vel = [50, 1, 2.5, 50]
 for joint in range(4):
     max_vel[joint] *= joint_mult[joint]
     max_acc[joint] *= joint_mult[joint]
@@ -209,4 +209,4 @@ def move(next_pos):
             pi.write(joint_enable_pins[joint], 1)
 
 
-move([0, 0.1, -1.5])
+move([0, 0.1, -1.9])
