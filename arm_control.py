@@ -5,21 +5,21 @@ import pigpio
 import matplotlib.pyplot as plt
 
 
-joint_enable_pins = [24,25,16,26]
-joint_dir_pins = [5,6,13,12]
-joint_pul_pins = [17,27,22,23]
+joint_enable_pins = [5, 25, 22, 12]
+joint_dir_pins =    [6, 24, 27, 16]
+joint_pul_pins =    [13, 23, 17, 26]
 
 joint_mult = [200/(2*math.pi), 51*200/(2*math.pi), 19*200/(2*math.pi), 200/(2*math.pi)]
 
-max_acc = [0.1, 0.1, 0.1, 0.1]
-max_vel = [1, 1, 1, 1]
+max_acc = [0.1, 10, 2.5, 0.1]
+max_vel = [10, 10, 2.5, 10]
 for joint in range(4):
     max_vel[joint] *= joint_mult[joint]
     max_acc[joint] *= joint_mult[joint]
 
 link = [1,1]
 
-curr_pos = [0, 1.4, 1.4]
+curr_pos = [0, 0.1, 1.9]
 
 def setup_args(parser):
     parser.add_argument('--debug', default=False, action='store_true')
@@ -171,27 +171,42 @@ def move(next_pos):
 
 
     if not args.nopi:
-        pi.wave_clear()
-        joint_pulses = [] * 4
+
         for joint in range(4):
-            joint_pulses.append([pigpio.pulse(0, 0, 1000)])
+            # pass
+            pi.write(joint_enable_pins[joint], 0)
+        dir = 0
+        pi.wave_clear()
+        joint_pulses = [0] * 4
+        for joint in range(2,3):
+            joint_pulses[joint] = [pigpio.pulse(0, 0, 1000)]
             for i in range(len(step_dir[joint])):
                 gap = int(step_gap[joint][i] * 1000000)
-                low = 1<<joint_pul_pins[joint]
-                high = 0
+                low = 0
+                high = 1<<joint_pul_pins[joint]
                 if step_dir[joint][i] > 0:
                     high = high | 1<<joint_dir_pins[joint]
                 else:
                     low = low | 1<<joint_dir_pins[joint]
-                joint_pulses[joint].append(pigpio.pulse(high, low, gap-1000))
-                joint_pulses[joint].append(pigpio.pulse(1<<joint_pul_pins[joint], 0, 1000))
+                if step_dir[joint][i] != dir:
+                    dir = step_dir[joint][i]
+                    print(f'dir: {dir}')
+                joint_pulses[joint].append(pigpio.pulse(high, low, gap-100))
+                joint_pulses[joint].append(pigpio.pulse(0, 1<<joint_pul_pins[joint], 100))
 
             pi.wave_add_generic(joint_pulses[joint])
         joint_wave = pi.wave_create()
+        pi.wave_send_once(joint_wave)
 
         print(f'cbs: {pi.wave_get_cbs()} / {pi.wave_get_max_cbs()}')
-        print(f'micros: {pi.wave_get_micros()} / {pi.wave_get_max_micros()}')
+        print(f'time: {pi.wave_get_micros()//1000000} / {pi.wave_get_max_micros()//1000000}')
         print(f'pulses: {pi.wave_get_pulses()} / {pi.wave_get_max_pulses()}')
 
+        while pi.wave_tx_busy():
+            time.sleep(0.1)
 
-move([3, 0.5, 0])
+        for joint in range(4):
+            pi.write(joint_enable_pins[joint], 1)
+
+
+move([0, 0.1, -1.5])
