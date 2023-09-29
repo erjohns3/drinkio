@@ -1,9 +1,10 @@
 {
-    "uuid": "a6313fa7-2dfa-28a-3abb-7f6f9d773be5",
-    "num": 321,
-    "drink": "Water",
+    "uuid": "1868b67-799d-1a52-627a-a47873d46a66",
+    "num": 329,
+    "drink": "Vodka Cranberry",
     "ingredients": {
-        "water": 3
+        "cranberry juice": 4,
+        "vodka": 2
     },
     "outlet": "basement"
 }

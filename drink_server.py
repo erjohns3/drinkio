@@ -881,7 +881,7 @@ async def init(websocket, path):
                         if watchers == 0:
                             await unwatched()
 
-            if not args.local or websocket.remote_address[0] == "192.168.86.1" or users[msg['uuid']]['admin']:
+            if not args.testing or websocket.remote_address[0] == "192.168.86.1" or users[msg['uuid']]['admin']:
 
                 if msg['type'] == "user" and 'name' in msg and 'weight' in msg and 'sex' in msg:
 
@@ -979,8 +979,7 @@ async def init(websocket, path):
     
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--testing', action='store_true', default=False, help='To run webserver without drinkmaker attached')
-parser.add_argument('--local', action='store_true', default=False, help='To run webserver without drinkmaker attached')
+parser.add_argument('--testing', action='store_true', default=False)
 args = parser.parse_args()
 
 if not args.testing:
