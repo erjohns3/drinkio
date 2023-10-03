@@ -101,47 +101,47 @@
     },
     "brandy": {
         "port": 27,
-        "empty": true,
+        "empty": false,
         "abv": 0.4
     },
     "vermouth": {
         "port": 28,
-        "empty": true,
+        "empty": false,
         "abv": 0.17
     },
     "agave syrup": {
         "port": 31,
-        "empty": true,
+        "empty": false,
         "abv": 0.0
     },
     "creme de la violet": {
         "port": 32,
-        "empty": true,
+        "empty": false,
         "abv": 0.2
     },
     "blue curacao": {
         "port": 34,
-        "empty": true,
+        "empty": false,
         "abv": 0.2
     },
     "triple sec": {
         "port": 35,
-        "empty": true,
+        "empty": false,
         "abv": 0.15
     },
     "gingerale": {
         "port": 36,
-        "empty": true,
+        "empty": false,
         "abv": 0.0
     },
     "ginger beer": {
         "port": 36,
-        "empty": true,
+        "empty": false,
         "abv": 0.05
     },
     "amaretto": {
         "port": 36,
-        "empty": true,
+        "empty": false,
         "abv": 0.22
     }
 }
