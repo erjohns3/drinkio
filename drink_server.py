@@ -519,6 +519,7 @@ async def pour_drink(drink, outlet):
 
         if pressure_min >= PRESSURE_AIR:
             print("ingredient empty", flush=True)
+            # send discord message to channel: 1158614956107894854
             ingredients[ingredient]["empty"] = True
             save_ingredients_safe()
             await broadcast_config()
