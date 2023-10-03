@@ -21,8 +21,13 @@ def signal_handler(sig, frame):
 signal.signal(signal.SIGINT, signal_handler)
 
 ENABLE_PIN = 22
-STEP_PIN = 27
-DIR_PIN = 4
+DIR_PIN = 27
+STEP_PIN = 17
+
+# ENABLE_PIN = 25
+# DIR_PIN = 24
+# STEP_PIN = 23
+
 # STEPPER_FREQ = int(sys.argv[1])
 
 steps = int(sys.argv[1])
@@ -43,9 +48,9 @@ print(f'steps: {steps}')
 
 pulses = []
 
-freq = tick / sec
+# freq = tick / sec
 
-freq_low = 10
+freq_low = 500
 freq_high = 500
 freq_accel = 10
 
@@ -54,8 +59,8 @@ steps_accel = min((freq_high - freq_low) / freq_accel, steps / 2)
 freq = freq_low
 for i in range(steps):
     len = round(1000000 / freq / 2)
-    pulses.append(pigpio.pulse(1<<STEP_PIN, 0, len))
     pulses.append(pigpio.pulse(0, 1<<STEP_PIN, len))
+    pulses.append(pigpio.pulse(1<<STEP_PIN, 0, len))
     if i < steps_accel:
         freq = min(freq + freq_accel, freq_high)
     elif i > steps - steps_accel:
