@@ -534,6 +534,30 @@ async def pour_drink(drink, outlet):
     #     print("pour drink exception", flush=True)
 
 
+# try:
+#     sys.path.insert(0, str(pathlib.Path(__file__).parent.joinpath('secrets').resolve()))
+#     import secret_keys
+# except:
+#     print_red('no secrets found for discord')
+
+# intents = discord.Intents.default()
+# # https://discordpy.readthedocs.io/en/stable/ext/commands/api.html#discord.ext.commands.Bot
+# intents.message_content = True
+# bot = commands.Bot(command_prefix='!', intents=intents)
+
+# connected_channel = None
+# drink maker channel id: 1158614956107894854
+# @bot.event
+# async def on_ready():
+#     global connected_channel
+#     print_green(f'{bot.user.name} has connected to Discord!')
+#     connected_channel = bot.get_channel(1158614956107894854)
+#     await connected_channel.send(f'drink maker started at {time.time()}')
+
+# await connected_channel.send(f'message to send')
+# bot.run(secret_keys.DISCORD_HOUSE_BOT_TOKEN)
+
+
 def estimate_time(drink, outlet):
     global pour_time, pour_duration
 
