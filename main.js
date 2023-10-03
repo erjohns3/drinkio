@@ -918,10 +918,13 @@ const themes = {
             "--color-c": "hsl(290, 100%, 30%)",
         },
         bokeh:[
-            [170, 100, 20],
-            [220, 100, 20],
-            [270, 100, 20],
-            [320, 100, 20],
+            [150, 100, 25],
+            [180, 100, 25],
+            [210, 100, 25],
+            [240, 100, 25],
+            [270, 100, 25],
+            [300, 100, 25],
+            [330, 100, 25],
         ]
     },
     "dark vapor": {
@@ -935,10 +938,13 @@ const themes = {
             "--color-c": "hsl(290, 100%, 30%)",
         },
         bokeh:[
-            [170, 100, 20],
-            [220, 100, 20],
-            [270, 100, 20],
-            [320, 100, 20],
+            [150, 100, 25],
+            [180, 100, 25],
+            [210, 100, 25],
+            [240, 100, 25],
+            [270, 100, 25],
+            [300, 100, 25],
+            [330, 100, 25],
         ]
     },
     fog: {
@@ -1083,13 +1089,10 @@ if (uuid == null) {
     console.log("new user: " + uuid);
 }
 
-const smallVH = windowHeight * 0.01;
-const bigVH = document.getElementById('ruler').clientHeight * 0.02;
-
-document.documentElement.style.setProperty('--vh', (windowHeight * 0.01) + "px");
+var bigVH = 0;
+var background = document.getElementById('background');
 
 function paintBackground(){
-    let background = document.getElementById('background');
     let context = background.getContext("2d", { alpha: false });
     let ratio = window.devicePixelRatio;
     let width = window.innerWidth * ratio;
@@ -1112,11 +1115,10 @@ function paintBackground(){
     }
 }
 
-paintBackground();
-
 window.onload = (event) => {
     setTheme(theme, false);
     socketInit();
+    bigVH = background.clientHeight * 0.01;
 };
 
 window.oncontextmenu = function(event) {
