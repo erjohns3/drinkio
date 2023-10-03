@@ -6,19 +6,11 @@
     --color-a: hsla(0, 0%, 100%, 10%);
     --color-b: hsla(0, 0%, 100%, 10%);
     --color-c: hsla(0, 0%, 100%, 10%);
-
-    --vh: 1vh;
-}
-
-#ruler {
-    position: absolute;
-    height: 50vh;
-    visibility: hidden;
 }
 
 body {
     color-scheme: dark;
-    height: calc(var(--vh) * 100);
+    height: 100svh;
     margin: 0;
     padding: 0;
     touch-action: manipulation;
@@ -32,14 +24,14 @@ body {
 #background{
     position: fixed;
     top: 0vw;
-    left: 0vh;
+    left: 0;
     width: 100vw;
-    height: 100vh;
+    height: 100svh;
     z-index: -1;
 }
 
 #header {
-    height: 8%;
+    height: 8svh;
     width: 100%;
     position: fixed;
     top: 0;
@@ -72,7 +64,7 @@ body {
     position: absolute;
     bottom: 0;
     left: 0;
-    height: 0.5vh;
+    height: 0.5svh;
     width: calc(100%/3);
     background-color: var(--color-a);
     will-change: transform;
@@ -91,7 +83,7 @@ body {
 }
 
 #page-view {
-    height: 82%;
+    height: 82svh;
     width: 100%;
     position: absolute;
     /* opacity: 0; */
@@ -135,9 +127,9 @@ drink-detail {
     position: absolute;
     top: 0%;
     left: 0%;
-    height: 100%;
+    height: 82svh;
     width: 100%;
-    padding: 0 1vh 0 1vh;
+    padding: 0 1svh 0 1svh;
     box-sizing: border-box;
     transition: transform 200ms;
     will-change: transform, opacity;
@@ -159,7 +151,7 @@ drink-detail {
     top: 0%;
     left: 0%;
     width: 100%;
-    height: calc(100% - 11vh);
+    height: 71svh;
     overflow-y: auto;
     transition: opacity 200ms linear;
     will-change: opacity;
@@ -395,31 +387,11 @@ theme-button:active {
     opacity: 50%;
 }
 
-/*
-theme-button{
-    display: block;
-    position: relative;
-    height: 6vh;
-    width: 100%;
-    margin: 0vh 0vh 2vh 0vh;
-    border-radius: 1vh;
-    box-sizing: border-box;
-    line-height: calc(6vh - 2px);
-    font-size: 2.5vh;
-    text-align: center;
-    border: solid 2px black;
-}
-
-theme-button.active{
-    border-color: white;
-}
-*/
-
 ingredient-item {
     display: block;
     position: relative;
-    height: 10vh;
-    margin: 1vh;
+    height: 10svh;
+    margin: 1svh;
 }
 
 .ingredient-name {
@@ -515,7 +487,7 @@ ingredient-item {
 .drink-detail-body {
     position: relative;
     transition: transform 200ms;
-    height: calc(100% - 12vh);
+    height: 70svh;
     background-color: var(--color-panel);
     margin: 0;
     border-radius: 0vh 0vh 1vh 1vh;
@@ -527,13 +499,13 @@ drink-item {
     display: block;
     position: relative;
     background-color: var(--color-panel);
-    height: 10vh;
+    height: 10svh;
     border-radius: 1vh;
-    margin: 1vh;
+    margin: 1svh;
 }
 
 #ingredients-page>drink-item {
-    top: calc(100% - 12vh);
+    top: 70svh;
 }
 
 .drink-empty {
@@ -547,11 +519,9 @@ drink-item {
 .drink-item {
     position: relative;
     background-color: var(--color-panel);
-    height: 10vh;
-    border-radius: 1vh;
-    margin: 1vh 0 1vh 0;
+    height: 10svh;
     border-radius: 1vh 1vh 0 0;
-    margin: 1vh 0 0 0;
+    margin: 1svh 0 0 0;
 }
 
 .drink-name {
@@ -747,7 +717,7 @@ drink-item {
     background-color: var(--color-panel);
     text-align: center;
     font-size: 3vh;
-    height: 10%;
+    height: 10svh;
     width: 100%;
     position: fixed;
     bottom: 0;
