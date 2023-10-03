@@ -6,7 +6,7 @@
     },
     "grenadine syrup": {
         "port": 7,
-        "empty": true,
+        "empty": false,
         "abv": 0
     },
     "tequila": {
@@ -16,12 +16,12 @@
     },
     "kahlua": {
         "port": 10,
-        "empty": true,
+        "empty": false,
         "abv": 0.2
     },
     "whiskey": {
         "port": 11,
-        "empty": true,
+        "empty": false,
         "abv": 0.4
     },
     "gin": {
