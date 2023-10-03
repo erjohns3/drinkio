@@ -3,3 +3,4 @@ __pycache__
 pat
 .hypothesis
 secrets/
+*.pyc
