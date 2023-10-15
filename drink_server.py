@@ -519,6 +519,7 @@ async def pour_drink(drink, outlet):
 
         if pressure_min >= PRESSURE_AIR:
             print("ingredient empty", flush=True)
+            # send discord message to channel: 1158614956107894854
             ingredients[ingredient]["empty"] = True
             save_ingredients_safe()
             await broadcast_config()
@@ -531,6 +532,30 @@ async def pour_drink(drink, outlet):
 
     # except:
     #     print("pour drink exception", flush=True)
+
+
+# try:
+#     sys.path.insert(0, str(pathlib.Path(__file__).parent.joinpath('secrets').resolve()))
+#     import secret_keys
+# except:
+#     print_red('no secrets found for discord')
+
+# intents = discord.Intents.default()
+# # https://discordpy.readthedocs.io/en/stable/ext/commands/api.html#discord.ext.commands.Bot
+# intents.message_content = True
+# bot = commands.Bot(command_prefix='!', intents=intents)
+
+# connected_channel = None
+# drink maker channel id: 1158614956107894854
+# @bot.event
+# async def on_ready():
+#     global connected_channel
+#     print_green(f'{bot.user.name} has connected to Discord!')
+#     connected_channel = bot.get_channel(1158614956107894854)
+#     await connected_channel.send(f'drink maker started at {time.time()}')
+
+# await connected_channel.send(f'message to send')
+# bot.run(secret_keys.DISCORD_HOUSE_BOT_TOKEN)
 
 
 def estimate_time(drink, outlet):
@@ -881,7 +906,7 @@ async def init(websocket, path):
                         if watchers == 0:
                             await unwatched()
 
-            if not args.local or websocket.remote_address[0] == "192.168.86.1" or users[msg['uuid']]['admin']:
+            if not args.testing or websocket.remote_address[0] == "192.168.86.1" or users[msg['uuid']]['admin']:
 
                 if msg['type'] == "user" and 'name' in msg and 'weight' in msg and 'sex' in msg:
 
@@ -979,8 +1004,7 @@ async def init(websocket, path):
     
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--testing', action='store_true', default=False, help='To run webserver without drinkmaker attached')
-parser.add_argument('--local', action='store_true', default=False, help='To run webserver without drinkmaker attached')
+parser.add_argument('--testing', action='store_true', default=False)
 args = parser.parse_args()
 
 if not args.testing:
