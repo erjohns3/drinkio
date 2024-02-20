@@ -8,6 +8,7 @@ import pigpio
 
 
 def stop():
+    disable()
     pi.wave_tx_stop()
     pi.stop()
 
@@ -16,19 +17,23 @@ def signal_handler(sig, frame):
     stop()
     sys.exit(0)
 
+def disable():
+    for pin in motor_enable_pins:
+        pi.set_mode(pin, pigpio.OUTPUT)
+        pi.write(pin, 1)
+
 signal.signal(signal.SIGINT, signal_handler)
 
 pi = pigpio.pi()
 
 def hypotenuse(a, b):
-    return math.sqrt(a**2 + b**2)
+    return math.sqrt(a*a + b*b)
+
+def adjacent(a, c):
+    return math.sqrt(c*c - a*a)
 
 curr_polar = [0, 0] # [radians, meters]
 curr_dir = [1, 1] # backlash detection
-
-# motor_enable_pins = [22, 5, 23]
-# motor_dir_pins = [27, 6, 24]
-# motor_pul_pins = [17, 13, 25]
 
 motor_enable_pins = [5, 23]
 motor_dir_pins = [6, 24]
@@ -48,13 +53,16 @@ for motor in range(2):
     max_acc[motor] *= motor_inch[motor]
 
 
-def move(x):
+def move(x, y):
 
-    # theta = math.atan(y / x)
-    # rad = hypotenuse(x, y)
-    # next_polar = [theta, rad]
+    hypo = hypotenuse(x, y)
+    oppo = 2 # straw offset in inches
+    rad = adjacent(oppo, hypo)
+    angle = math.asin(oppo/hypo)
+    theta = math.atan(y / x) + angle
 
-    next_polar = [0, x]
+    next_polar = [theta, rad]
+    # next_polar = [0, x]
 
     pi.wave_clear()
 
@@ -121,4 +129,5 @@ def move(x):
     while pi.wave_tx_busy():
         time.sleep(0.1)
 
-move(float(sys.argv[1]))
+# move(float(sys.argv[1]))
+disable()
