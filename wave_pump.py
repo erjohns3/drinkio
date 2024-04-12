@@ -9,7 +9,7 @@ import pathlib
 pi = pigpio.pi()
 
 def stop():
-    pi.write(ENABLE_PIN, 1)
+    # pi.write(ENABLE_PIN, 1)
     pi.wave_tx_stop()
     pi.stop()
 
@@ -20,46 +20,60 @@ def signal_handler(sig, frame):
 
 signal.signal(signal.SIGINT, signal_handler)
 
-ENABLE_PIN = 22
-PUMP_PIN = 27
-DIR_PIN = 4
-PUMP_FREQ = int(sys.argv[1])
+PULSE_LEN = 10
 
-flow_pulse = int(sys.argv[2])
+MICRO = 16
 
-if PUMP_FREQ == 0:
-    pi.write(ENABLE_PIN, 1)
-    exit()
+ENABLE_PIN = 23
+DIR_PIN = 24
+PUMP_PIN = 25
 
+pi.set_mode(ENABLE_PIN, pigpio.OUTPUT)
+pi.set_mode(DIR_PIN, pigpio.OUTPUT)
 pi.set_mode(PUMP_PIN, pigpio.OUTPUT)
 
-print(f'flow pulse: {flow_pulse}')
+frequency = int(sys.argv[1])
+steps = int(sys.argv[2])
 
-pulse_len = round(1000000/PUMP_FREQ/2)
-pi.wave_add_generic([
-    pigpio.pulse(1<<PUMP_PIN, 0, pulse_len),
-    pigpio.pulse(0, 1<<PUMP_PIN, pulse_len)
-])
-pump_pulse = pi.wave_create()
+print(f'steps: {steps}, frequency: {frequency}')
 
-pi.write(ENABLE_PIN, 0)
-pi.write(DIR_PIN, 1)
+pulses = []
 
-time.sleep(0.5)
+if frequency == 0 or steps == 0:
+    pi.write(ENABLE_PIN, 1)
+    exit()
+elif steps > 0:
+    pulses.append(pigpio.pulse(1<<DIR_PIN, 0, 100))
+else:
+    pulses.append(pigpio.pulse(0, 1<<DIR_PIN, 100))
+
+pulses.append(pigpio.pulse(0, 1<<ENABLE_PIN, 100000))
+
+steps = abs(steps)
+
+pi.wave_clear()
+
+microstep_period = round(1000000/(frequency*MICRO)/2)
+
+for i in range(MICRO):
+    pulses.append(pigpio.pulse(0, 1<<PUMP_PIN, microstep_period))
+    pulses.append(pigpio.pulse(1<<PUMP_PIN, 0, microstep_period))
+pi.wave_add_generic(pulses)
+
+step_wave = pi.wave_create()
 
 pi.wave_chain([
     255, 0, 
-    pump_pulse,
-    255, 1, flow_pulse & 255, flow_pulse >> 8
+    step_wave,
+    255, 1, steps & 255, steps >> 8
 ])
 
 while pi.wave_tx_busy():
     time.sleep(0.1)
-
-time.sleep(0.5)
 
 pi.wave_tx_stop()
 
 stop()
 
 exit()
+    

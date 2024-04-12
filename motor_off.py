@@ -2,7 +2,7 @@ import pigpio
 
 pi = pigpio.pi()
 
-motor_enable_pins = [5, 23, 22]
+motor_enable_pins = [5, 23, 17]
 
 for motor in range(3):
     pi.set_mode(motor_enable_pins[motor], pigpio.OUTPUT)

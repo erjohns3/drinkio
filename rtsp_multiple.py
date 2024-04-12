@@ -12,7 +12,8 @@ class AudioStream(GstRtspServer.RTSPMediaFactory):
         print('create element')
         self.pipeline = Gst.parse_launch(
             # 'audiotestsrc freq=200 ! audiochannelmix left-to-left=0 ! audiomixer name=mix ! audioconvert ! opusenc ! rtpopuspay name=pay0 pt=97 audiotestsrc freq=500 ! audiochannelmix right-to-right=0 ! mix.'
-            'alsasrc device="hw:0" ! audiochannelmix left-to-left=0 ! audiomixer name=mix ! audioconvert ! opusenc ! rtpopuspay name=pay0 pt=97 alsasrc device="hw:1" ! audiochannelmix right-to-right=0 ! mix.'
+            # 'alsasrc device="hw:0" ! audiochannelmix left-to-left=0 ! audiomixer name=mix ! audioconvert ! opusenc ! rtpopuspay name=pay0 pt=97 alsasrc device="hw:1" ! audiochannelmix right-to-right=0 ! mix.'
+            'audiotestsrc freq=300 ! audioconvert ! opusenc ! rtpopuspay name=pay0 pt=97'
         )
         self.pipeline.set_state(Gst.State.PLAYING)
         return self.pipeline
