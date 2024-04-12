@@ -1,11 +1,21 @@
 import math
 import time
-import argparse
 import signal
 import sys
+import asyncio
+from os import path
+import json
+
+import argparse
+import pathlib
 
 import pigpio
 
+parser = argparse.ArgumentParser()
+parser.add_argument('--testing', action='store_true', default=False)
+parser.add_argument('--nocal', action='store_true', default=False)
+parser.add_argument('--pos', nargs="*")
+args = parser.parse_args()
 
 def stop():
     disable()
@@ -33,7 +43,6 @@ def adjacent(a, c):
     return math.sqrt(c*c - a*a)
 
 def cosine_angle(a, b, c):
-    print(f'{a}, {b}, {c} : {(a*a + b*b - c*c) / (2 * a * b)}')
     return math.acos((a*a + b*b - c*c) / (2 * a * b))
 
 def cosine_opposite(a, b, y):
@@ -42,40 +51,134 @@ def cosine_opposite(a, b, y):
 def cosine_adjacent(b, c, y):
     return b*math.cos(y) * math.sqrt(c**2 - b**2 * math.sin(y)**2)
 
-len_ab = 15
-len_bc = 12
-len_cd = 2
+len_ab = 17
+len_bc = 11.25
+len_cd = 1
 
 len_bd = hypotenuse(len_bc, len_cd)
 angle_cbd = math.atan(len_cd / len_bc)
 
-joints_dir = [1, 1] # backlash detection
 joints_curr = [0, 0]
+joints_desired = [0, 0]
+joints_vel = [0, 0]
 
+joints_limit = [0.1963, 6.2204]
 joints_min = [0.1*math.pi, 0.1*math.pi]
 joints_max = [1.9*math.pi, 1.9*math.pi]
 
-motor_enable_pins = [5, 23]
-motor_dir_pins = [6, 24]
-motor_pul_pins = [13, 25]
+motor_enable_pins = [17, 5]
+motor_dir_pins = [27, 6]
+motor_pul_pins = [22, 13]
 
-motor_cal = [800/(2*math.pi), 1600/(2*math.pi)] # steps/radian
+limit_pins = [19, 20, 21]
 
-motor_backlash = [0, 0] # [extra total_step, extra total_step]
-
-# min_vel = [10, 0.5]
-max_acc = [1, 1]
-max_vel = [2.7, 2]
 for motor in range(2):
-    # min_vel[motor] *= motor_cal[motor]
+    pi.set_mode(motor_enable_pins[motor], pigpio.OUTPUT)
+    pi.set_mode(motor_pul_pins[motor], pigpio.OUTPUT)
+    pi.set_mode(motor_dir_pins[motor], pigpio.OUTPUT)
+    pi.set_mode(limit_pins[motor], pigpio.INPUT)
+    pi.set_pull_up_down(limit_pins[motor], pigpio.PUD_UP)
+
+pi.set_mode(limit_pins[2], pigpio.INPUT)
+
+exit()
+
+motor_cal = [1600/(2*math.pi), 800/(2*math.pi)] # steps/radian
+
+motor_backlash = [0, 0] # [extra total_steps, extra total_steps]
+
+max_acc = [0.5, 1]
+max_vel = [2, 2]
+cal_vel = [0.4, 0.4]
+for motor in range(2):
     max_vel[motor] *= motor_cal[motor]
     max_acc[motor] *= motor_cal[motor]
+    cal_vel[motor] *= motor_cal[motor]
 
-min_vel = [10,10]
+min_vel = [5,5]
 
 right_hand = True
 
-def move(x, y):
+for motor in range(2):
+    pi.write(motor_pul_pins[motor], 1)
+    pi.write(motor_enable_pins[motor], 0)
+
+# def limit_switch(gpio, level, tick):
+#    print(gpio, level, tick)
+
+# cb1 = pi.callback(limit_pins[motor], pigpio.FALLING_EDGE, limit_switch)
+
+async def cal_joint(motor):
+    if joints_limit[motor] < math.pi:
+        pi.write(motor_dir_pins[motor], 1)
+    else:
+        pi.write(motor_dir_pins[motor], 0)
+
+    vel = cal_vel[motor]
+    delay = 1 / vel
+    joints_vel[motor] = vel
+
+    while pi.read(limit_pins[motor]) == 1:
+        pi.write(motor_pul_pins[motor], 0)
+        await asyncio.sleep(delay * 0.5)
+        pi.write(motor_pul_pins[motor], 1)
+        await asyncio.sleep(delay * 0.5)
+
+    joints_curr[motor] = joints_limit[motor]
+    print(f'cal: {motor}')
+
+
+async def move_joint(motor, angle):
+    diff_angle = angle - joints_curr[motor]
+    step_diff = int(diff_angle * motor_cal[motor])
+    print(f'curr: {joints_curr[motor]}, next: {angle} diff angle: {diff_angle}, diff steps: {step_diff}')
+
+    if step_diff > 0:
+        dir = 1
+        pi.write(motor_dir_pins[motor], 0)
+    else:
+        dir = -1
+        pi.write(motor_dir_pins[motor], 1)
+
+    total_steps = abs(step_diff)
+
+    vel = min_vel[motor]
+
+    step_slow = total_steps / 2
+
+    # start_time = time.perf_counter()
+
+    for step in range(total_steps):
+        if pi.read(limit_pins[motor]) == 0 and dir > 0 == joints_limit[motor] > math.pi:
+            joints_curr[motor] = joints_limit[motor]
+            return False
+        # joints_vel[motor] = vel
+        # if vel > 0:
+        #     joints_curr[motor] += 1 / motor_cal[motor]
+        # else:
+        #     joints_curr[motor] -= 1 / motor_cal[motor]
+        delay = 1 / vel
+        pi.write(motor_pul_pins[motor], 0)
+        await asyncio.sleep(delay * 0.5)
+        pi.write(motor_pul_pins[motor], 1)
+        await asyncio.sleep(delay * 0.5)
+
+        if step < step_slow:
+            vel += max_acc[motor] * delay
+        elif step >= total_steps - step_slow:
+            vel -= max_acc[motor] * delay
+
+        if vel > max_vel[motor]:
+            step_slow = step
+            vel = max_vel[motor]
+        elif vel < min_vel[motor]:
+            vel = min_vel[motor]
+            
+    joints_curr[motor] += dir * total_steps / motor_cal[motor]
+    return True
+
+
+async def move(x, y):
     global right_hand
 
     tmp = x
@@ -121,72 +224,106 @@ def move(x, y):
 
     if elbow < joints_min[1] or elbow > joints_max[1]:
         return
+    
+    # print(f'shoulder: {shoulder}, elbow: {elbow}')
+    
+    # while True:
+    #     move_shoulder = asyncio.create_task(move_joint(0, shoulder))
+    #     move_elbow = asyncio.create_task(move_joint(1, elbow))
+
+    #     if await move_shoulder and await move_elbow:
+    #         break
+        
+    #     cal_shoulder = asyncio.create_task(cal_joint(0))
+    #     cal_elbow = asyncio.create_task(cal_joint(1))
+    #     await cal_shoulder
+    #     await cal_elbow
 
     joints_next = [shoulder, elbow]
 
+    print(joints_curr)
+    print(joints_next)
+
     pi.wave_clear()
 
-    for i in range(1):
-        diff = joints_next[i] - joints_curr[i]
-        total_step = int(diff * motor_cal[i])
-        joints_curr[i] += total_step / motor_cal[i]
+    for motor in range(2):
+        joint_diff = joints_next[motor] - joints_curr[motor]
+        step_diff = int(joint_diff * motor_cal[motor])
+        joints_curr[motor] += step_diff / motor_cal[motor]
 
         high = 0
-        low = (1<<motor_enable_pins[i])
-        dir = 0
-        if total_step > 0:
-            high = high | (1<<motor_dir_pins[i])
-            dir = 1
+        low = (1<<motor_enable_pins[motor])
+        if step_diff > 0:
+            low = low | (1<<motor_dir_pins[motor])
         else:
-            low = low | (1<<motor_dir_pins[i])
-            dir = -1
+            high = high | (1<<motor_dir_pins[motor])
 
         pulses = []
 
         pulses.append(pigpio.pulse(high, low, 100000))
 
-        total_step = abs(total_step)
+        step_total = abs(step_diff)
 
-        vel = min_vel[i]
+        vel = min_vel[motor]
 
-        if joints_dir[i] != dir:
-            for i in range(motor_backlash[i]):
-                gap = 1 / vel
-                pulses.append(pigpio.pulse(1<<motor_pul_pins[i], 0, round(gap*500000)))
-                pulses.append(pigpio.pulse(0, 1<<motor_pul_pins[i], round(gap*500000)))
-        joints_dir[i] = dir
+        step_slow = step_total / 2
 
-        slow_step = total_step / 2
+        for step in range(step_total):
+            delay = 1 / vel
+            pulses.append(pigpio.pulse(0, 1<<motor_pul_pins[motor], round(delay*500000)))
+            pulses.append(pigpio.pulse(1<<motor_pul_pins[motor], 0, round(delay*500000)))
 
-        for curr_step in range(total_step):
-            gap = 1 / vel
-            pulses.append(pigpio.pulse(1<<motor_pul_pins[i], 0, round(gap*500000)))
-            pulses.append(pigpio.pulse(0, 1<<motor_pul_pins[i], round(gap*500000)))
+            if step < step_slow:
+                vel += max_acc[motor] * delay
+            elif step >= step_total - step_slow:
+                vel -= max_acc[motor] * delay
 
-            if curr_step < slow_step:
-                vel += max_acc[i] * gap
-            elif curr_step >= total_step - slow_step:
-                vel -= max_acc[i] * gap
+            if vel > max_vel[motor]:
+                step_slow = step
+                vel = max_vel[motor]
+            elif vel < min_vel[motor]:
+                vel = min_vel[motor]
 
-            if vel > max_vel[i]:
-                slow_step = curr_step
-                vel = max_vel[i]
-            elif vel < min_vel[i]:
-                vel = min_vel[i]
-
-        # pulses.append(pigpio.pulse(1<<motor_enable_pins[i], 0, 100000))
+        # pulses.append(pigpio.pulse(1<<motor_enable_pins[motor], 0, 100000))
 
         pi.wave_add_generic(pulses)
 
     wave = pi.wave_create()
     pi.wave_send_once(wave)
 
-    print(f'cbs: {pi.wave_get_cbs()} / {pi.wave_get_max_cbs()}')
     print(f'time: {(pi.wave_get_micros()/1000000):.2f} / {pi.wave_get_max_micros()//1000000}')
     print(f'pulses: {pi.wave_get_pulses()} / {pi.wave_get_max_pulses()}')
+    print(f'cbs: {pi.wave_get_cbs()} / {pi.wave_get_max_cbs()}')
 
     while pi.wave_tx_busy():
         time.sleep(0.1)
 
-move(float(sys.argv[1]), float(sys.argv[2]))
-disable()
+    with open(path.join(folder, 'position.json'), 'w') as f:
+        json.dump(joints_curr, f, indent=4)
+
+loc = pathlib.Path(__file__).parent.absolute()
+folder = str(loc)
+
+file = pathlib.Path('position.json')
+if file.exists():
+    with open(path.join(folder, 'position.json'), 'r') as f:
+        joints_curr = json.loads(f.read())
+else:
+    with open(path.join(folder, 'position.json'), 'w') as f:
+        json.dump(joints_curr, f, indent=4)
+
+async def start_async():
+    if not args.nocal:
+        cal_shoulder = asyncio.create_task(cal_joint(0))
+        cal_elbow = asyncio.create_task(cal_joint(1))
+        await cal_shoulder
+        await cal_elbow
+
+    with open(path.join(folder, 'position.json'), 'w') as f:
+        json.dump(joints_curr, f, indent=4)
+
+    await move(float(args.pos[0]), float(args.pos[1]))
+
+asyncio.run(start_async())
+
+# disable()

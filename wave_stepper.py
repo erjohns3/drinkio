@@ -36,11 +36,11 @@ motor_enable_pins = [5, 23]
 motor_dir_pins = [6, 24]
 motor_pul_pins = [13, 25]
 
-# motor_inch = [1, 109.5] # [total_step/radian, total_step/inch]
-# motor_meter = [1, 4312] # [total_step/radian, total_step/meter]
+# motor_inch = [1, 109.5] # [step_total/radian, step_total/inch]
+# motor_meter = [1, 4312] # [step_total/radian, step_total/meter]
 motor_cal = [6400/(2*math.pi), 6400/(2*math.pi)] # steps/radian
 
-motor_backlash = [0, 0] # [extra total_step, extra total_step]
+motor_backlash = [0, 0] # [extra step_total, extra step_total]
 
 
 max_acc = [0.5, 1]
@@ -64,26 +64,24 @@ if steps == 0:
     pi.write(motor_enable_pins[motor], 1)
     exit()
 
-if steps >= 0:
-    pi.write(motor_dir_pins[motor], 0)
-else:
-    pi.write(motor_dir_pins[motor], 1)
-    steps = -steps
+# if steps >= 0:
+#     pi.write(motor_dir_pins[motor], 0)
+# else:
+#     pi.write(motor_dir_pins[motor], 1)
+#     steps = -steps
 
-pi.write(motor_enable_pins[motor], 0)
-time.sleep(0.25)
-
-pulses = []
+# pi.write(motor_enable_pins[motor], 0)
+# time.sleep(0.25)
 
 async def shoulder_handler():
     
-    total_step = abs(steps)
+    step_total = abs(steps)
 
     vel = min_vel[motor]
 
-    slow_step = total_step / 2
+    step_slow = step_total / 2
 
-    for curr_step in range(total_step):
+    for curr_step in range(step_total):
         gap = 1 / vel
         delay = gap * 0.5
         pi.write(motor_pul_pins[motor], 0)
@@ -91,71 +89,79 @@ async def shoulder_handler():
         pi.write(motor_pul_pins[motor], 1)
         time.sleep(delay)
 
-        if curr_step < slow_step:
+        if curr_step < step_slow:
             vel += max_acc[motor] * gap
-        elif curr_step >= total_step - slow_step:
+        elif curr_step >= step_total - step_slow:
             vel -= max_acc[motor] * gap
 
         if vel > max_vel[motor]:
-            slow_step = curr_step
+            step_slow = curr_step
             vel = max_vel[motor]
         elif vel < min_vel[motor]:
             vel = min_vel[motor]
         await asyncio.sleep(0.25)
 
-# pulses.append(pigpio.pulse(0, 1<<motor_enable_pins[motor], 100000))
-
-# freq = tick / sec
-
-# freq_low = 500
-# freq_high = 500
-# freq_accel = 10
-
-# steps_accel = min((freq_high - freq_low) / freq_accel, steps / 2)
-
-# freq = freq_low
-# for i in range(steps):
-#     len = round(1000000 / freq / 2)
-#     pulses.append(pigpio.pulse(0, 1<<motor_pul_pins[motor], len))
-#     pulses.append(pigpio.pulse(1<<motor_pul_pins[motor], 0, len))
-#     if i < steps_accel:
-#         freq = min(freq + freq_accel, freq_high)
-#     elif i > steps - steps_accel:
-#         freq = max(freq - freq_accel, freq_low)
-
-# pi.wave_add_generic(pulses)
-
 ########################################
 
-# if len(sys.argv) == 3:
-#     total_step = abs(steps)
+high = 0
+low = (1<<motor_enable_pins[motor])
+if steps > 0:
+    low = low | (1<<motor_dir_pins[motor])
+else:
+    high = high | (1<<motor_dir_pins[motor])
 
-#     vel = min_vel[motor]
+print(f'{high}, {low}')
 
-#     slow_step = total_step / 2
+pulses = []
 
-#     for curr_step in range(total_step):
-#         gap = 1 / vel
-#         pulses.append(pigpio.pulse(1<<motor_pul_pins[motor], 0, round(gap*500000)))
-#         pulses.append(pigpio.pulse(0, 1<<motor_pul_pins[motor], round(gap*500000)))
+pulses.append(pigpio.pulse(high, low, 100000))
 
-#         if curr_step < slow_step:
-#             vel += max_acc[motor] * gap
-#         elif curr_step >= total_step - slow_step:
-#             vel -= max_acc[motor] * gap
+step_total = abs(steps)
 
-#         if vel > max_vel[motor]:
-#             slow_step = curr_step
-#             vel = max_vel[motor]
-#         elif vel < min_vel[motor]:
-#             vel = min_vel[motor]
+if len(sys.argv) == 3:
 
-# else:
-#     freq = int(sys.argv[3])
-#     for i in range(steps):
-#         len = round((1000000 / freq) / 2)
-#         pulses.append(pigpio.pulse(0, 1<<motor_pul_pins[motor], len))
-#         pulses.append(pigpio.pulse(1<<motor_pul_pins[motor], 0, len))
+    vel = min_vel[motor]
+
+    step_slow = step_total / 2
+
+    for curr_step in range(step_total):
+        gap = 1 / vel
+        pulses.append(pigpio.pulse(1<<motor_pul_pins[motor], 0, round(gap*500000)))
+        pulses.append(pigpio.pulse(0, 1<<motor_pul_pins[motor], round(gap*500000)))
+
+        if curr_step < step_slow:
+            vel += max_acc[motor] * gap
+        elif curr_step >= step_total - step_slow:
+            vel -= max_acc[motor] * gap
+
+        if vel > max_vel[motor]:
+            step_slow = curr_step
+            vel = max_vel[motor]
+        elif vel < min_vel[motor]:
+            vel = min_vel[motor]
+
+else:
+    freq = int(sys.argv[3])
+    for step in range(step_total):
+        len = round((1000000 / freq) / 2)
+        pulses.append(pigpio.pulse(0, 1<<motor_pul_pins[motor], len))
+        pulses.append(pigpio.pulse(1<<motor_pul_pins[motor], 0, len))
+
+pi.wave_add_generic(pulses)
+
+print(f'seconds: {pi.wave_get_micros()/1000000} / {pi.wave_get_max_micros()/1000000}')
+print(f'pulses: {pi.wave_get_pulses()} / {pi.wave_get_max_pulses()}')
+print(f'pulses: {pi.wave_get_cbs()} / {pi.wave_get_max_cbs()}')
+
+stepper_wave = pi.wave_create()
+pi.wave_send_once(stepper_wave)
+
+start_time = time.time()
+
+while pi.wave_tx_busy():
+    time.sleep(0.05)
+
+print(time.time() - start_time)
 
 ##############################
 
@@ -183,77 +189,42 @@ async def shoulder_handler():
 
 # print(f'freq: {freq}, avg: {avg_sleep}, min: {min_sleep}, max: {max_sleep}')
 
-if len(sys.argv) == 3:
-    total_step = abs(steps)
+# if len(sys.argv) == 3:
+#     step_total = abs(steps)
 
-    vel = min_vel[motor]
+#     vel = min_vel[motor]
 
-    slow_step = total_step / 2
+#     step_slow = step_total / 2
 
-    for curr_step in range(total_step):
-        gap = 1 / vel
-        delay = gap * 0.5
-        pi.write(motor_pul_pins[motor], 0)
-        time.sleep(delay)
-        pi.write(motor_pul_pins[motor], 1)
-        time.sleep(delay)
+#     for curr_step in range(step_total):
+#         gap = 1 / vel
+#         delay = gap * 0.5
+#         pi.write(motor_pul_pins[motor], 0)
+#         time.sleep(delay)
+#         pi.write(motor_pul_pins[motor], 1)
+#         time.sleep(delay)
 
-        if curr_step < slow_step:
-            vel += max_acc[motor] * gap
-        elif curr_step >= total_step - slow_step:
-            vel -= max_acc[motor] * gap
+#         if curr_step < step_slow:
+#             vel += max_acc[motor] * gap
+#         elif curr_step >= step_total - step_slow:
+#             vel -= max_acc[motor] * gap
 
-        if vel > max_vel[motor]:
-            slow_step = curr_step
-            vel = max_vel[motor]
-        elif vel < min_vel[motor]:
-            vel = min_vel[motor]
+#         if vel > max_vel[motor]:
+#             step_slow = curr_step
+#             vel = max_vel[motor]
+#         elif vel < min_vel[motor]:
+#             vel = min_vel[motor]
 
-else:
-    freq = int(sys.argv[3])
-    delay = 0.5 / freq
-    for i in range(steps):
-        pi.write(motor_pul_pins[motor], 0)
-        time.sleep(delay)
-        pi.write(motor_pul_pins[motor], 1)
-        time.sleep(delay)
+# else:
+#     freq = int(sys.argv[3])
+#     delay = 0.5 / freq
+#     for i in range(steps):
+#         pi.write(motor_pul_pins[motor], 0)
+#         time.sleep(delay)
+#         pi.write(motor_pul_pins[motor], 1)
+#         time.sleep(delay)
 
-# pi.wave_add_generic(pulses)
-
-# stepper_wave = pi.wave_create()
-# pi.wave_send_once(stepper_wave)
-
-# print(pi.wave_get_micros()/1000000)
-
-# len = round((1000000 / freq) / 2)
-# pulses = [pigpio.pulse(0, 1<<motor_pul_pins[motor], len), pigpio.pulse(1<<motor_pul_pins[motor], 0, len)]
-# pi.wave_add_generic(pulses)
-# stepper_pulse = pi.wave_create()
-
-# pi.wave_chain([
-#     255, 0, 
-#     stepper_pulse,
-#     255, 1, steps & 255, steps >> 8
-# ])
-
-start_time = time.time()
-
-while pi.wave_tx_busy():
-    time.sleep(0.05)
-
-print(time.time() - start_time)
-
-time.sleep(0.25)
-
+# time.sleep(0.25)
 # pi.write(motor_enable_pins[motor], 1)
 
 stop()
-
-loop = asyncio.new_event_loop()
-asyncio.set_event_loop(loop)
-
-async def start_async():
-    asyncio.create_task(light())
-    await start_server.wait_closed()
-
-asyncio.run(start_async())
