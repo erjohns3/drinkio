@@ -37,21 +37,25 @@ steps = int(sys.argv[2])
 
 print(f'steps: {steps}, frequency: {frequency}')
 
-pulses = []
-
 if frequency == 0 or steps == 0:
     pi.write(ENABLE_PIN, 1)
     exit()
-elif steps > 0:
-    pulses.append(pigpio.pulse(1<<DIR_PIN, 0, 100))
-else:
-    pulses.append(pigpio.pulse(0, 1<<DIR_PIN, 100))
-
-pulses.append(pigpio.pulse(0, 1<<ENABLE_PIN, 100000))
-
-steps = abs(steps)
 
 pi.wave_clear()
+
+pulses = [pigpio.pulse(0, 1<<ENABLE_PIN, 1000)]
+
+if steps > 0:
+    pulses.append(pigpio.pulse(1<<DIR_PIN, 0, 10000))
+else:
+    pulses.append(pigpio.pulse(0, 1<<DIR_PIN, 10000))
+
+pi.wave_add_generic(pulses)
+setup_wave = pi.wave_create()
+
+pulses = []
+
+steps = abs(steps)
 
 microstep_period = round(1000000/(frequency*MICRO)/2)
 
@@ -63,7 +67,8 @@ pi.wave_add_generic(pulses)
 step_wave = pi.wave_create()
 
 pi.wave_chain([
-    255, 0, 
+    setup_wave,
+    255, 0,
     step_wave,
     255, 1, steps & 255, steps >> 8
 ])

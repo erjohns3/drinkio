@@ -1,43 +1,24 @@
 import math
 import time
-import argparse
+import sys
+import asyncio
+from os import path
+import json
+
+import pathlib
 import pigpio
-import matplotlib.pyplot as plt
 
 
-joint_enable_pins = [5, 25, 22, 12]
-joint_dir_pins =    [6, 24, 27, 16]
-joint_pul_pins =    [13, 23, 17, 26]
-
-joint_mult = [200/(2*math.pi), 51*200/(2*math.pi), 19*200/(2*math.pi), 200/(2*math.pi)]
-
-max_acc = [50, 1, 2.5, 50]
-max_vel = [50, 1, 2.5, 50]
-for joint in range(4):
-    max_vel[joint] *= joint_mult[joint]
-    max_acc[joint] *= joint_mult[joint]
-
-link = [1,1]
-
-curr_pos = [0, 0.1, 1.9]
-
-def setup_args(parser):
-    parser.add_argument('--debug', default=False, action='store_true')
-    parser.add_argument('--plot', default=False, action='store_true')
-    parser.add_argument('--nopi', default=False, action='store_true')
-    return parser.parse_args()
-
-parser = argparse.ArgumentParser()
-args = setup_args(parser)
-
-if not args.nopi:
-    pi = pigpio.pi()
+pi = pigpio.pi()
 
 def hypotenuse(a, b):
-    return math.sqrt(a**2 + b**2)
+    return math.sqrt(a*a + b*b)
+
+def adjacent(a, c):
+    return math.sqrt(c*c - a*a)
 
 def cosine_angle(a, b, c):
-    return math.acos((a**2 + b**2 - c**2) / (2 * a * b))
+    return math.acos((a*a + b*b - c*c) / (2 * a * b))
 
 def cosine_opposite(a, b, y):
     return math.sqrt(a**2 + b**2 - 2*a*b*math.cos(y))
@@ -46,168 +27,262 @@ def cosine_adjacent(b, c, y):
     return b*math.cos(y) * math.sqrt(c**2 - b**2 * math.sin(y)**2)
 
 
-def inverse_kinematics(pos):
-    d = math.sqrt(pos[1]*pos[1] + pos[2]*pos[2])
-    waist = pos[0]
-    shoulder = cosine_angle(link[0], d, link[1]) + math.asin(pos[2] / d)
-    elbow = cosine_angle(link[0], link[1], d)
-    wrist = -shoulder - elbow
-    return [waist, shoulder, elbow, wrist]
+GRID_X = 1.58846
+GRID_Y = 1.384
+
+calibrated = False
+
+len_ab = 17
+len_bc = 11.25
+len_cd = 1
+
+len_bd = hypotenuse(len_bc, len_cd)
+angle_cbd = math.atan(len_cd / len_bc)
+
+joints_curr = [0, 0]
+joints_desired = [0, 0]
+joints_vel = [0, 0]
+
+joints_limit = [0.4727, 6.2204]
+joints_min = [0.1*math.pi, 0.1*math.pi]
+joints_max = [1.9*math.pi, 1.9*math.pi]
+
+joint_enable_pins = [17, 5]
+joint_dir_pins = [27, 6]
+joint_pul_pins = [22, 13]
+
+joint_limit_pins = [19, 20]
+
+for motor in range(2):
+    pi.set_mode(joint_enable_pins[motor], pigpio.OUTPUT)
+    pi.set_mode(joint_pul_pins[motor], pigpio.OUTPUT)
+    pi.set_mode(joint_dir_pins[motor], pigpio.OUTPUT)
+    pi.set_mode(joint_limit_pins[motor], pigpio.INPUT)
+    pi.set_pull_up_down(joint_limit_pins[motor], pigpio.PUD_UP)
+
+joint_cal = [1600/(2*math.pi), 800/(2*math.pi)] # steps/radian
+
+max_acc = [0.5, 1]
+max_vel = [2, 2]
+cal_vel = [0.3, 0.3]
+for motor in range(2):
+    max_vel[motor] *= joint_cal[motor]
+    max_acc[motor] *= joint_cal[motor]
+    cal_vel[motor] *= joint_cal[motor]
+
+min_vel = [5,5]
+
+right_hand = True
+
+for motor in range(2):
+    pi.write(joint_pul_pins[motor], 1)
+    pi.write(joint_enable_pins[motor], 0)
 
 
-def interpolate(curr, next, t):
-    return [(next[0]-curr[0])*t+curr[0], (next[1]-curr[1])*t+curr[1], (next[2]-curr[2])*t+curr[2]]
+async def cal_joint(motor):
+    if joints_limit[motor] < math.pi:
+        pi.write(joint_dir_pins[motor], 1)
+    else:
+        pi.write(joint_dir_pins[motor], 0)
+
+    vel = cal_vel[motor]
+    delay = 1 / vel
+    joints_vel[motor] = vel
+
+    while pi.read(joint_limit_pins[motor]) == 1:
+        pi.write(joint_pul_pins[motor], 0)
+        await asyncio.sleep(delay * 0.5)
+        pi.write(joint_pul_pins[motor], 1)
+        await asyncio.sleep(delay * 0.5)
+
+    joints_curr[motor] = joints_limit[motor]
+    print(f'cal: {motor}')
 
 
-def move(next_pos):
+async def move(pos):
+    global right_hand, calibrated
 
-    start_time = time.time()
+    if not calibrated:
+        cal_shoulder = asyncio.create_task(cal_joint(0))
+        cal_elbow = asyncio.create_task(cal_joint(1))
+        await cal_shoulder
+        await cal_elbow
+        calibrated = True
+
+    save_positions()
+
+    x = pos[0]
+    y = pos[1]
+
+    if x == 0:
+        if y > 0:
+            angle_0ad = 0.5*math.pi
+        else:
+            angle_0ad = -0.5*math.pi
+    else:
+        angle_0ad = math.atan(y / x)
+
+    if x < 0:
+        angle_0ad += math.pi
+
+    angle_0ad -= 0.25*math.pi
+
+    if angle_0ad < 0:
+        angle_0ad += 2*math.pi
+    elif angle_0ad >= 2*math.pi:
+        angle_0ad -= 2*math.pi
+
+    len_ad = hypotenuse(x, y)
+    angle_dab = cosine_angle(len_ad, len_ab, len_bd)
+    angle_abd = cosine_angle(len_ab, len_bd, len_ad)
+
+    if right_hand:
+        shoulder = angle_0ad - angle_dab
+    else:
+        shoulder = angle_0ad + angle_dab
+
+    if shoulder < joints_min[0] or shoulder > joints_max[0]:
+        right_hand = not right_hand
+        if right_hand:
+            shoulder = angle_0ad - angle_dab
+        else:
+            shoulder = angle_0ad + angle_dab
+
+    if shoulder < joints_min[0] or shoulder > joints_max[0]:
+        return
     
-    step_gap_1 = []
-    step_gap_2 = []
-    step_dir = []
-    step_tick = []
-    for joint in range(4):
-        step_gap_1.append([0])
-        step_gap_2.append([0])
-        step_dir.append([])
-        step_tick.append([])
+    if right_hand:
+        elbow = 2*math.pi - angle_abd + angle_cbd
+    else:
+        elbow = angle_abd + angle_cbd
 
-    curr_disp = [0] * 4
-    step_disp = [0] * 4
-
-    c = 0.0001
-
-    intervals = [0] * int(1/c + 1)
-    for i in range(len(intervals)):
-        intervals[i] = i * c
-
-    prev_angles = inverse_kinematics(curr_pos)
-    step_init = [0] * 4
-    for joint in range(4):
-        step_init[joint] = prev_angles[joint] * joint_mult[joint]
-
-    start = 1
-    end = len(intervals)
-    change = 1
+    if elbow < joints_min[1] or elbow > joints_max[1]:
+        return
     
-    for i in range(2):
-        prev_vel = [0] * 4
+    print(f'shoulder: {shoulder}, elbow: {elbow}')
 
-        for j in range(start, end, change):
-            t = 0
-            x = intervals[j]
-            pos = interpolate(curr_pos, next_pos, x)
-            curr_angles = inverse_kinematics(pos)    
+    joints_next = [shoulder, elbow]
 
-            for joint in range(4):
-                curr_disp[joint] = (curr_angles[joint] - prev_angles[joint]) * joint_mult[joint]
-                prev_angles[joint] = curr_angles[joint]
+    pi.wave_clear()
 
-                disp = curr_disp[joint]
-                if disp == 0:
-                    continue
-                acc = abs(disp) / disp * max_acc[joint]
-                vel = prev_vel[joint]
+    for motor in range(2):
+        joint_diff = joints_next[motor] - joints_curr[motor]
+        step_diff = int(joint_diff * joint_cal[motor])
+        joints_curr[motor] += step_diff / joint_cal[motor]
 
-                t = max(t, (-vel + math.sqrt(vel*vel + 2*acc*disp)) / acc)
+        pulses = []
 
-            for joint in range(4):
-                prev_vel[joint] = curr_disp[joint] / t
+        pulses.append(pigpio.pulse(0, 1<<joint_enable_pins[motor], 10000))
 
-            if i == 0:
-                for joint in range(4):
-                    step_disp[joint] += curr_disp[joint]
-                    step_gap_1[joint][-1] += t
-                    if abs(step_disp[joint]) >= 1:
-                        step = abs(step_disp[joint]) // step_disp[joint]
-                        step_gap_1[joint].append(0)
-                        step_dir[joint].append(step)
-                        step_disp[joint] -= step
-                        step_tick[joint].append(j)
-            else:
-                for joint in range(4):
-                    step_gap_2[joint][0] += t
-                    if j in step_tick[joint]:
-                        step_gap_2[joint].insert(0, 0)
+        if step_diff > 0:
+            pulses.append(pigpio.pulse(0, 1<<joint_dir_pins[motor], 10000))
+        else:
+            pulses.append(pigpio.pulse(1<<joint_dir_pins[motor], 0, 10000))
 
-        for joint in range(4):
-            step_tick[joint] = set(step_tick[joint])
-        start = len(intervals)-2
-        end = -1
-        change = -1
+        step_total = abs(step_diff)
+        step_slow = step_total / 2
 
+        vel = min_vel[motor]
+
+        for step in range(step_total):
+            delay = 1 / vel
+            pulses.append(pigpio.pulse(0, 1<<joint_pul_pins[motor], round(delay*500000)))
+            pulses.append(pigpio.pulse(1<<joint_pul_pins[motor], 0, round(delay*500000)))
+
+            if step < step_slow:
+                vel += max_acc[motor] * delay
+            elif step >= step_total - step_slow:
+                vel -= max_acc[motor] * delay
+
+            if vel > max_vel[motor]:
+                step_slow = step
+                vel = max_vel[motor]
+            elif vel < min_vel[motor]:
+                vel = min_vel[motor]
+
+        pi.wave_add_generic(pulses)
+
+    wave = pi.wave_create()
+    pi.wave_send_once(wave)
+
+    while pi.wave_tx_busy():
+        await asyncio.sleep(0.1)
+
+    save_positions()
+
+RAD_MIN = 8
+
+
+async def move_square(square):
+    pos = get_coord(square)
+    radius = (pos[0]*pos[0] + pos[1]*pos[1])**0.5
+    if radius < RAD_MIN:
+        mult = RAD_MIN / radius
+        pos[0] *= mult
+        pos[1] *= mult
+        print(f'WARNING: SQUARE TOO CLOSE - {radius}')
+    await move(pos)
+
+
+def get_coord(square):
+    x = int(square[1:]) * GRID_X - center_coord[0]
+    y = (ord(square[0].upper())-65) * GRID_Y - center_coord[1]
+    return [x, y]
+
+
+def save_positions():
+    with open(path.join(folder, 'arm_status.json'), 'w') as f:
+        json.dump(joints_curr, f, indent=4)
+        
+
+center_coord = [0,0]
+center_square = 'K15'
+center_coord = get_coord(center_square)
+
+
+loc = pathlib.Path(__file__).parent.absolute()
+folder = str(loc)
+
+file = pathlib.Path('arm_status.json')
+if file.exists():
+    with open(path.join(folder, 'arm_status.json'), 'r') as f:
+        joints_curr = json.loads(f.read())
+else:
+    save_positions()
+
+
+if __name__ == "__main__":
+    import argparse
+    import signal
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--testing', action='store_true', default=False)
+    parser.add_argument('--nocal', action='store_true', default=False)
+    parser.add_argument('--pos', nargs="*")
+    args = parser.parse_args()
+
+    def stop():
+        pi.wave_tx_stop()
+        pi.stop()
+
+    def signal_handler(sig, frame):
+        print('Ctrl+C')
+        stop()
+        sys.exit(0)
+
+    signal.signal(signal.SIGINT, signal_handler)
     
-    colors = ['red', 'green', 'blue', 'yellow']
-    total_time = 0
-    step_time = []
-    step_num = []
-    step_gap = []
-    step_count = 0
-    for joint in range(4):
-        step_gap_1[joint].pop()
-        step_gap.append([0]*len(step_gap_1[joint]))
-        step_time.append([0])
-        step_num.append([step_init[joint]])
-        step_count += len(step_dir[joint])
-        for i, step in enumerate(step_dir[joint]):
-            step_gap[joint][i] = max(step_gap_1[joint][i], step_gap_2[joint][i])
-            step_time[joint].append(step_time[joint][-1] + step_gap[joint][i])
-            step_num[joint].append(step_num[joint][-1] + step)
-        total_time = max(total_time, step_time[joint][-1])
+    async def start_async():
+        global calibrated
 
-    end_time = time.time()
+        calibrated = args.nocal
 
-    print(f'time: {(end_time - start_time):.3f}')
-    print(f'steps: {step_count}')
+        save_positions()
 
-    if args.plot:
-        for joint in range(4):
-            step_num[joint].append(step_num[joint][-1])
-            step_time[joint].append(total_time)
-            plt.plot(step_time[joint], step_num[joint], linestyle='-', color=colors[joint])
-        plt.show()
+        if len(args.pos) == 1:
+            await move_square(args.pos[0])
+        elif len(args.pos) == 2:
+            await move([float(args.pos[0]), float(args.pos[1])])
 
 
-    if not args.nopi:
-
-        for joint in range(4):
-            pass
-            # pi.write(joint_enable_pins[joint], 0)
-        pi.wave_clear()
-        buffer = 100
-        for joint in range(1,2):
-            pulses = [pigpio.pulse(0, 0, buffer)]
-            gaps = buffer
-            for i in range(len(step_dir[joint])):
-                gap = int(step_gap[joint][i] * 1000000)
-                gaps += gap
-                low = 0
-                high = 1<<joint_pul_pins[joint]
-                if step_dir[joint][i] > 0:
-                    high = high | 1<<joint_dir_pins[joint]
-                else:
-                    low = low | 1<<joint_dir_pins[joint]
-                pulses.append(pigpio.pulse(high, low, gap-buffer))
-                pulses.append(pigpio.pulse(0, 1<<joint_pul_pins[joint], buffer))
-                if len(pulses) >= 5000:
-                    pi.wave_add_generic(pulses)
-                    pulses = [pigpio.pulse(0, 0, gaps)]
-                    gaps = 0
-
-            pi.wave_add_generic(pulses)
-        joint_wave = pi.wave_create()
-        # pi.wave_send_once(joint_wave)
-
-        print(f'cbs: {pi.wave_get_cbs()} / {pi.wave_get_max_cbs()}')
-        print(f'time: {(pi.wave_get_micros()/1000000):.2f} / {pi.wave_get_max_micros()//1000000}')
-        print(f'pulses: {pi.wave_get_pulses()} / {pi.wave_get_max_pulses()}')
-
-        while pi.wave_tx_busy():
-            time.sleep(0.1)
-
-        for joint in range(4):
-            pi.write(joint_enable_pins[joint], 1)
-
-
-move([0, 0.1, 0])
+    asyncio.run(start_async())

@@ -1757,5 +1757,26 @@
         ],
         "admin": false,
         "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.5 Mobile/15E148 Safari/604.1"
+    },
+    "ab412697-f475-ee91-b2b8-3c28dbadf7f": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [
+            {
+                "amount": 0.525,
+                "time": 1713746682.9880304
+            }
+        ],
+        "admin": false,
+        "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36"
+    },
+    "a32780cf-6c94-8d11-b3fa-5a3d9579b5": {
+        "name": "Eric Laptop",
+        "weight": 0.0,
+        "sex": "male",
+        "drinks": [],
+        "admin": true,
+        "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36"
     }
 }

@@ -73,33 +73,33 @@ if steps == 0:
 # pi.write(motor_enable_pins[motor], 0)
 # time.sleep(0.25)
 
-async def shoulder_handler():
+# async def shoulder_handler():
     
-    step_total = abs(steps)
+#     step_total = abs(steps)
 
-    vel = min_vel[motor]
+#     vel = min_vel[motor]
 
-    step_slow = step_total / 2
+#     step_slow = step_total / 2
 
-    for curr_step in range(step_total):
-        gap = 1 / vel
-        delay = gap * 0.5
-        pi.write(motor_pul_pins[motor], 0)
-        time.sleep(delay)
-        pi.write(motor_pul_pins[motor], 1)
-        time.sleep(delay)
+#     for curr_step in range(step_total):
+#         gap = 1 / vel
+#         delay = gap * 0.5
+#         pi.write(motor_pul_pins[motor], 0)
+#         time.sleep(delay)
+#         pi.write(motor_pul_pins[motor], 1)
+#         time.sleep(delay)
 
-        if curr_step < step_slow:
-            vel += max_acc[motor] * gap
-        elif curr_step >= step_total - step_slow:
-            vel -= max_acc[motor] * gap
+#         if curr_step < step_slow:
+#             vel += max_acc[motor] * gap
+#         elif curr_step >= step_total - step_slow:
+#             vel -= max_acc[motor] * gap
 
-        if vel > max_vel[motor]:
-            step_slow = curr_step
-            vel = max_vel[motor]
-        elif vel < min_vel[motor]:
-            vel = min_vel[motor]
-        await asyncio.sleep(0.25)
+#         if vel > max_vel[motor]:
+#             step_slow = curr_step
+#             vel = max_vel[motor]
+#         elif vel < min_vel[motor]:
+#             vel = min_vel[motor]
+#         await asyncio.sleep(0.25)
 
 ########################################
 
