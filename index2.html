@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport"
+        content="height=device-height, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#006655" />
+    <meta name="description" content="Have a robot make you a drink"/>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+    <meta http-equiv="Pragma" content="no-cache"/>
+    <meta http-equiv="Expires" content="0"/>
+    <title>Drink Maker</title>
+    <link rel="manifest" href="manifest.webmanifest?v=3">
+    <link rel="icon" href="static/icon48.png">
+    <link rel="apple-touch-icon" href="static/icon192.png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@100&display=swap">
+    <link rel="stylesheet" href="styles2.css">
+</head>
+
+
+
+<body tabindex="-1">
+    <template id="template-drink-item">
+        <div class="drink-name"></div>
+        <div class="ingredient-summary"></div>
+        <div class="arrow"></div>
+    </template>
+
+    <template id="template-drink-detail">
+        <div class="drink-item">
+            <input class="drink-name" type="text" readonly>
+            <div class="close"></div>
+        </div>
+        <div class="drink-detail-body shrunk">
+            <div class="ingredient-wrapper">
+                <div class="ingredient-box"></div>
+            </div>
+            <div class="custom-button">Custom</div>
+            <div class="clear-button">Clear</div>
+            <div class="save-button">Save</div>
+
+            <div class="volume-label">Volume: </div>
+            <div class="alcohol-label">Drinks: </div>
+            <div class="abv-label">ABV: </div>
+
+            <div class="alcohol-mult">Alcohol: </div>
+            <input class="alcohol-slider slider" type="range" min="0" max="2" step="0.25" defaultValue="1">
+            <div class="nonalcohol-mult">Non-alcohol: </div>
+            <input class="nonalcohol-slider slider" type="range" min="0" max="2" step="0.25" defaultValue="1">
+
+            <div class="tub-button item-button">Pour Hot Tub</div>
+            <div class="basement-button item-button">Pour Basement</div>
+        </div>
+    </template>
+
+    <template id="template-ingredient-amount">
+        <div class="ingredient-amount"></div>
+    </template>
+
+    <template id="template-ingredient-item">
+        <div class="ingredient-name"></div>
+        <div class="ingredient-button ingredient-minus"></div>
+        <div class="ingredient-volume"></div>
+        <div class="ingredient-button ingredient-plus"></div>
+        <div class="ingredient-port"></div>
+        <div class="ingredient-abv"></div>
+    </template>
+
+    <canvas id="background"></canvas>
+
+    <div id="header">
+        <div id="drinks-tab" class="tab selected">Drinks</div>
+        <div id="ingredients-tab" class="tab">Custom</div>
+        <div id="user-tab" class="tab">User</div>
+        <div id="tab-bar"></div>
+    </div>
+    <div id="page-view">
+        <div id="drinks-page">
+            <div id="drink-list">
+            </div>
+            <drink-detail page="drinks" id="detail-drinks" class="notouch transparent"></drink-detail>
+        </div>
+        <div id="ingredients-page">
+            <div id="ingredient-list"></div>
+            <drink-detail page="ingredients" id="detail-ingredients" class="notouch transparent"></drink-detail>
+        </div>
+        <div id="user-page">
+            <div id="user-name-label">Name: </div>
+            <input id="user-name-input" type="text">
+
+            <div id="user-weight-label">Weight (lb): </div>
+            <input id="user-weight-input" type="number" steps="1">
+
+            <div id="user-sex-label">Sex: </div>
+            <div id="user-male-button">Male</div>
+            <div id="user-female-button">Female</div>
+
+            <div id="user-drinks-label">Drinks: </div>
+            <div id="user-drinks-value"></div>
+            <div id="user-bac-label">BAC: </div>
+            <div id="user-bac-value"></div>
+            <div id="user-admin">ADMIN</div>
+
+            <div id="user-update">Update</div>
+
+            <div id="user-theme-label">Theme: </div>
+            <div id="user-theme-list"></div>
+        </div>
+    </div>
+    <div id="status">
+        <div id="status-bar"></div>
+
+        <div id="status-queue"></div>
+        <div id="status-state"></div>
+        <div id="status-connection" class="disconnected"></div>
+
+        <div id="status-drink"></div>
+        <div id="status-outlet"></div>
+
+        <div id="status-button">Pour</div>
+    </div>
+
+    <script src="main2.js"></script>
+</body>
+
+</html>

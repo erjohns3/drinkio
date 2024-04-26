@@ -1,10 +1,10 @@
 {
-    "uuid": "1868b67-799d-1a52-627a-a47873d46a66",
-    "num": 329,
-    "drink": "Vodka Cranberry",
+    "uuid": "a32780cf-6c94-8d11-b3fa-5a3d9579b5",
+    "num": 337,
+    "drink": "Eric Laptop's Drink",
     "ingredients": {
-        "cranberry juice": 4,
-        "vodka": 2
+        "peach schnapps": 1.2,
+        "grenadine syrup": 0.3
     },
     "outlet": "basement"
 }

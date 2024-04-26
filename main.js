@@ -174,7 +174,7 @@ function socketInit() {
                 );
                   
                 statusBaseAnimation = new Animation(keyframes);
-                statusBaseAnimation.play();
+                // statusBaseAnimation.play();
                 
                 statusBase.classList.remove("bar-pour", "bar-clean");
                 statusBase.classList.add("bar-queued");
@@ -194,7 +194,7 @@ function socketInit() {
                 );
                   
                 statusBaseAnimation = new Animation(keyframes);
-                statusBaseAnimation.play();
+                // statusBaseAnimation.play();
                 
                 statusBase.classList.remove("bar-queued", "bar-clean");
                 statusBase.classList.add("bar-pour");
@@ -214,7 +214,7 @@ function socketInit() {
                 );
                 
                 statusBaseAnimation = new Animation(keyframes);
-                statusBaseAnimation.play();
+                // statusBaseAnimation.play();
                 
                 statusBase.classList.remove("bar-queued", "bar-pour");
                 statusBase.classList.add("bar-clean");
@@ -226,7 +226,7 @@ function socketInit() {
             if (orderState >= 1) {
                 statusQueue.textContent = "Queue: " + (queuePosition+1) + "/" + msg.queue.length;
                 statusDrink.textContent = queuedDrink.name;
-                statusOutlet.textContent = queuedDrink.outlet;
+                statusOutlet.textContent = '';//queuedDrink.outlet;
             } else {
                 statusQueue.textContent = "Queue: " + msg.queue.length;
                 statusDrink.textContent = "";
@@ -510,7 +510,7 @@ class DrinkDetail extends HTMLElement {
         queuedDrink.outlet = outlet;
         if (orderState >= 1) {
             statusDrink.textContent = queuedDrink.name;
-            statusOutlet.textContent = queuedDrink.outlet;
+            statusOutlet.textContent = '';//queuedDrink.outlet;
         }
         this.same = true;
     }
