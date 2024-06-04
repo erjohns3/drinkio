@@ -28,12 +28,10 @@ async def straw_up():
     print(f'straw up')
     pi.write(STRAW_A_PIN, 0)
     pi.set_PWM_dutycycle(STRAW_B_PIN, 255)
-    # start_time = time.time()
+    start_time = time.time()
     while pi.read(STRAW_LIMIT_PIN) == 1:
-        # if time.time() - start_time > 3:
-        #     pi.set_PWM_dutycycle(STRAW_B_PIN, 255)
-        # elif time.time() - start_time > 1.5:
-        #     pi.set_PWM_dutycycle(STRAW_B_PIN, 225)
+        if time.time() - start_time > 5:
+            break
         await asyncio.sleep(0.1)
     pi.write(STRAW_B_PIN, 0)
     await asyncio.sleep(0.2)
@@ -49,23 +47,28 @@ async def straw_drive():
     await asyncio.sleep(2.5)
     pi.set_PWM_dutycycle(STRAW_A_PIN, 255)
     await asyncio.sleep(4)
-    pi.write(STRAW_A_PIN, 0) 
+    pi.write(STRAW_A_PIN, 0)
 
 
 async def straw_lower():
     print(f'straw lower')
     pi.write(STRAW_B_PIN, 0)
     pi.set_PWM_dutycycle(STRAW_A_PIN, 120)
-    await asyncio.sleep(3)
+    await asyncio.sleep(4)
     pi.write(STRAW_A_PIN, 0) 
+
+
+def straw_disable():
+    pi.write(STRAW_A_PIN, 0)
+    pi.write(STRAW_B_PIN, 0)
 
 
 if __name__ == "__main__":
     import signal
 
     def stop():
-        pi.write(STRAW_A_PIN, 0)
-        pi.write(STRAW_B_PIN, 0)
+        print(time.time() - start_time)
+        straw_disable()
         pi.stop()
 
     def signal_handler(sig, frame):
@@ -78,6 +81,8 @@ if __name__ == "__main__":
     command = int(sys.argv[1])
     
     async def start_async():
+        global start_time
+        start_time = time.time()
         if command == 0:
             await straw_up()
         elif command == 1:

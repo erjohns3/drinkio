@@ -1,5 +1,4 @@
 import threading
-from types import new_class
 import pigpio
 import time
 import sys
@@ -14,7 +13,6 @@ from enum import Enum
 import argparse
 import math
 from os import path
-from ports import ports
 
 from arm_control import *
 from straw_control import *
@@ -30,8 +28,8 @@ class State(Enum):
     FINISHED = 5
     CLEANING = 6
 
-CUP_POS = 'B15'
-RINSE_POS = 'G19'
+CUP_POS = [0,-19]
+RINSE_POS = 'F16'
 
 DRINK_OZ = 0.6
 
@@ -52,7 +50,7 @@ args = False
 
 pi = pigpio.pi()
 
-PRESSURE_AIR = 900
+PRESSURE_EMPTY = 950
 
 # TRIGGER_PIN = 23
 # ECHO_PIN = 24
@@ -64,6 +62,34 @@ save_drinks = False
 save_ingredients = False
 save_users = False
 save_order = False
+
+SLEEP_TIMEOUT = 90
+sleep_time = SLEEP_TIMEOUT
+
+
+async def sleep_timer():
+    global sleep_time
+    while True:
+        sleep_time += 1
+        if sleep_time == 5:
+            straw_up()
+        if sleep_time == SLEEP_TIMEOUT:
+            arm_disable()
+            pump_disable()
+            # clear_steps = get_pump_steps(PUMP_PRIME_VOLUME, 1, 0)
+            # await pump(-clear_steps, frequency=50, zero=True)
+            # sleep_time += 1
+        await asyncio.sleep(60)
+
+
+async def wake():
+    global sleep_time
+    # while sleep_time == SLEEP_TIMEOUT:
+    #     await asyncio.sleep(0.1)
+    if sleep_time >= SLEEP_TIMEOUT:
+        await arm_enable()
+        await pump_enable()
+    sleep_time = 0
 
 
 def get_drinks(uuid):
@@ -188,7 +214,7 @@ async def light():
         blue = rgb_state[index][2]
         
         await asyncio.sleep(0.25)
-    
+
 
 #######################################
 
@@ -198,7 +224,9 @@ def signal_handler(sig, frame):
     if pi is None:
         print('signal_handler skipped for testing', flush=True)
     else:
-        pi.wave_tx_stop()
+        straw_disable()
+        arm_disable()
+        pump_disable()
         pi.stop()
 
     # tracking.DB.backup_db()
@@ -234,6 +262,15 @@ def load_config():
 
 # helper functions
 
+def standardize_config():
+    for name in ingredients:
+        if 'abv' not in ingredients[name]:
+            ingredients[name]['abv'] = 0
+        if 'density' not in ingredients[name]:
+            ingredients[name]['density'] = 1
+        if 'carbon' not in ingredients[name]:
+            ingredients[name]['carbon'] = 0
+
 def sort_ingredients():
     global ingredients
     ingredients_sorted = {}
@@ -251,7 +288,7 @@ def save_drinks_file():
 
 def save_ingredients_file():
     print("----save ingredients start----", flush=True)
-    with open(path.join(drink_io_folder, 'ingredients.json'), 'w') as f:
+    with open(path.join(drink_io_folder, 'ingredients_2.json'), 'w') as f:
         json.dump(ingredients, f, indent=4)
         print("----save ingredients done----", flush=True)
 
@@ -301,6 +338,8 @@ def save_order_safe():
 
 
 load_config()
+standardize_config()
+save_ingredients_file()
 # sort_ingredients()
 # save_ingredients_file()
 
@@ -340,14 +379,16 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
     curr_order['ingredients'] = ingredient_list
 
     dirty = False
-    total_volume = PUMP_PRIME_VOLUME
+    total_volume = 0
 
     await set_state(State.POURING)
 
+    await wake()
+
     await straw_up()
 
-    await pump(-PUMP_RINSE_CLEAR, True)
-    await pump(PUMP_RINSE_CLEAR, True)
+    await pump(-PUMP_TIP_CLEAR, zero=True)
+    await pump(PUMP_TIP_CLEAR, zero=True)
 
     i = 0
 
@@ -355,19 +396,18 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
         if await check_cancel(): return
 
         volume = get_ml(ingredient_list[ingredient])
-        if 'density' in ingredients[ingredient]:
-            density = ingredients[ingredient]["density"]
-        else:
-            density = 1
-
-        if 'carbon' in ingredients[ingredient]:
-            carbon = ingredients[ingredient]["carbon"]
-        else:
-            carbon = 0
+        density = ingredients[ingredient]["density"]
+        carbon = ingredients[ingredient]["carbon"]
 
         print(f'Ingredient: {ingredient}, Square: {ingredients[ingredient]["square"]}, Volume(ml): {volume}')
 
         if volume <= 0: continue
+
+        total_volume += volume
+
+        if total_volume > PUMP_MAX_VOLUME:
+            print(f'drink too large: {total_volume}')
+            break
 
         if await check_cancel(): break
         await move_square(ingredients[ingredient]["square"])
@@ -377,7 +417,6 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
         await straw_drive()
 
         if await check_cancel(): break
-        total_volume += volume
         steps = get_pump_steps(volume, density, carbon)
         pressure = await pump(steps)
         print(f'pressure: {pressure}')
@@ -386,12 +425,10 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
         
         if await check_cancel(): break
         clear_steps = get_pump_steps(PUMP_PRIME_VOLUME, density, carbon)
-        clear_pressure = await pump(clear_steps, True)
-        print(f'clear pressure: {clear_pressure}')
-        pressure = min(pressure, clear_pressure)
+        await pump(clear_steps, zero=True)
 
-        if pressure >= PRESSURE_AIR and 'empty' in ingredients[ingredient]:
-            print("ingredient empty", flush=True)
+        if pressure >= PRESSURE_EMPTY and volume >= 14.5:
+            print(f"ingredient empty", flush=True)
             # send discord message to channel: 1158614956107894854
             ingredients[ingredient]["empty"] = True
             save_ingredients_safe()
@@ -404,19 +441,20 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
             if await check_cancel(): break
             await straw_lower()
             await straw_up()
-            await pump(-PUMP_RINSE_CLEAR, True)
-            await pump(PUMP_RINSE_CLEAR, True)
+            await pump(-PUMP_TIP_CLEAR, zero=True)
+            await pump(PUMP_TIP_CLEAR, zero=True)
 
         i += 1
 
     if not dirty: return
 
-    await move_square(CUP_POS)
+    # await move_square(CUP_POS)
+    await move(CUP_POS)
 
     await straw_lower()
 
-    pour_steps = get_pump_steps(total_volume, 1, 0) + 2000
-    await pump(-pour_steps, True)
+    pour_steps = get_pump_steps(total_volume, 1, 0) + 3000
+    await pump(-pour_steps, zero=True)
     
     await set_state(State.FINISHED)
     cancel_pour = False
@@ -429,11 +467,11 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
 
     await straw_lower()
 
-    clean_steps = get_pump_steps(PUMP_CLEAN_VOLUME, 1, 0)
-    await pump(clean_steps, True)
+    clean_steps = get_pump_steps(PUMP_MAX_VOLUME, 1, 0)
+    await pump(clean_steps, zero=True)
     
-    clean_steps += 1000
-    await pump(-clean_steps, True)
+    clean_steps += 3000
+    await pump(-clean_steps, zero=True)
 
     save_order_safe()
 
@@ -484,7 +522,6 @@ def http_server(testing=False):
     httpd = http.server.ThreadingHTTPServer(("", PORT), Handler)
     print(f'http://{local_ip}:{PORT}', flush=True)
     httpd.serve_forever()
-
 
 
 #################################################
@@ -710,13 +747,21 @@ async def init(websocket, path):
                         save_drinks_safe()
                     print(msg, flush=True)
 
-                elif msg['type'] == "ingredient" and 'ingredient' in msg and 'empty' in msg:
+                elif msg['type'] == 'ingredient-empty' and 'ingredient' in msg and 'empty' in msg:
                     if users[msg['uuid']]['admin']:
-                        print(msg['ingredient'] + " empty: "+msg['uuid'], flush=True)
-                        if 'empty' in ingredients[ingredient]:
-                            ingredients[msg['ingredient']]["empty"] = msg['empty']
-                        await broadcast_config()
-                        save_ingredients_safe()                
+                        print(f"{msg['ingredient']} empty: {msg['uuid']}", flush=True)
+                        if 'empty' in ingredients[msg['ingredient']]:
+                            ingredients[msg['ingredient']]['empty'] = msg['empty']
+                            await broadcast_config()
+                            save_ingredients_safe()
+
+                elif msg['type'] == 'ingredient-square' and 'ingredient' in msg and 'square' in msg:
+                    if users[msg['uuid']]['admin']:
+                        print(f"{msg['ingredient']} square: {msg['square']}, {msg['uuid']}", flush=True)
+                        if get_coord(msg['square']):
+                            ingredients[msg['ingredient']]['square'] = msg['square'].upper()
+                            await broadcast_config()
+                            save_ingredients_safe()
 
                 elif msg['type'] == "queue":
                     print("queue add", flush=True)
@@ -799,7 +844,8 @@ async def start_async():
     start_server = await websockets.serve(init, "0.0.0.0", 8765)
     # ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     # start_server = await websockets.serve(init, "0.0.0.0", 1235, ssl=ssl_context)
-    asyncio.create_task(light())
+    # asyncio.create_task(light())
+    asyncio.create_task(sleep_timer())
     await start_server.wait_closed()
 
 asyncio.run(start_async())

@@ -9,35 +9,14 @@ import pathlib
 import pigpio
 
 
-pi = pigpio.pi()
-
-def hypotenuse(a, b):
-    return math.sqrt(a*a + b*b)
-
-def adjacent(a, c):
-    return math.sqrt(c*c - a*a)
-
-def cosine_angle(a, b, c):
-    return math.acos((a*a + b*b - c*c) / (2 * a * b))
-
-def cosine_opposite(a, b, y):
-    return math.sqrt(a**2 + b**2 - 2*a*b*math.cos(y))
-
-def cosine_adjacent(b, c, y):
-    return b*math.cos(y) * math.sqrt(c**2 - b**2 * math.sin(y)**2)
-
+CENTER_SQUARE = 'K15'
 
 GRID_X = 1.58846
 GRID_Y = 1.384
 
-calibrated = False
+RAD_MIN = 8
 
-len_ab = 17
-len_bc = 11.25
-len_cd = 1
-
-len_bd = hypotenuse(len_bc, len_cd)
-angle_cbd = math.atan(len_cd / len_bc)
+arm_calibrated = False
 
 joints_curr = [0, 0]
 joints_desired = [0, 0]
@@ -52,6 +31,8 @@ joint_dir_pins = [27, 6]
 joint_pul_pins = [22, 13]
 
 joint_limit_pins = [19, 20]
+
+pi = pigpio.pi()
 
 for motor in range(2):
     pi.set_mode(joint_enable_pins[motor], pigpio.OUTPUT)
@@ -74,9 +55,61 @@ min_vel = [5,5]
 
 right_hand = True
 
-for motor in range(2):
-    pi.write(joint_pul_pins[motor], 1)
-    pi.write(joint_enable_pins[motor], 0)
+
+def hypotenuse(a, b):
+    return math.sqrt(a*a + b*b)
+
+def adjacent(a, c):
+    return math.sqrt(c*c - a*a)
+
+def cosine_angle(a, b, c):
+    return math.acos((a*a + b*b - c*c) / (2 * a * b))
+
+def cosine_opposite(a, b, y):
+    return math.sqrt(a**2 + b**2 - 2*a*b*math.cos(y))
+
+def cosine_adjacent(b, c, y):
+    return b*math.cos(y) * math.sqrt(c**2 - b**2 * math.sin(y)**2)
+
+
+def get_coord(square):
+    if len(square) < 2:
+        return False
+    try:
+        col = int(square[1:])
+        row = ord(square[0].upper()) - 65
+    except:
+        return False
+    if row < 0 or row > 25 or col < 0:
+        return False
+    x = col * GRID_X - center_coord[0]
+    y = row * GRID_Y - center_coord[1]
+    return [x, y]
+
+
+def save_positions():
+    with open(path.join(folder, 'arm_status.json'), 'w') as f:
+        json.dump(joints_curr, f, indent=4)
+
+
+len_ab = 17
+len_bc = 11.25
+len_cd = 1
+len_bd = hypotenuse(len_bc, len_cd)
+angle_cbd = math.atan(len_cd / len_bc)
+
+center_coord = [0,0]
+center_coord = get_coord(CENTER_SQUARE)
+
+loc = pathlib.Path(__file__).parent.absolute()
+folder = str(loc)
+
+file = pathlib.Path('arm_status.json')
+if file.exists():
+    with open(path.join(folder, 'arm_status.json'), 'r') as f:
+        joints_curr = json.loads(f.read())
+else:
+    save_positions()
 
 
 async def cal_joint(motor):
@@ -100,14 +133,16 @@ async def cal_joint(motor):
 
 
 async def move(pos):
-    global right_hand, calibrated
+    global right_hand, arm_calibrated
 
-    if not calibrated:
+    await arm_enable()
+
+    if not arm_calibrated:
         cal_shoulder = asyncio.create_task(cal_joint(0))
         cal_elbow = asyncio.create_task(cal_joint(1))
         await cal_shoulder
         await cal_elbow
-        calibrated = True
+        arm_calibrated = True
 
     save_positions()
 
@@ -210,8 +245,6 @@ async def move(pos):
 
     save_positions()
 
-RAD_MIN = 8
-
 
 async def move_square(square):
     pos = get_coord(square)
@@ -224,31 +257,23 @@ async def move_square(square):
     await move(pos)
 
 
-def get_coord(square):
-    x = int(square[1:]) * GRID_X - center_coord[0]
-    y = (ord(square[0].upper())-65) * GRID_Y - center_coord[1]
-    return [x, y]
+async def arm_enable():
+    wait = False
+    for motor in range(2):
+        if pi.read(joint_enable_pins[motor]):
+            pi.write(joint_pul_pins[motor], 1)
+            pi.write(joint_enable_pins[motor], 0)
+            wait = True
+    if wait:
+        await asyncio.sleep(0.5)
 
 
-def save_positions():
-    with open(path.join(folder, 'arm_status.json'), 'w') as f:
-        json.dump(joints_curr, f, indent=4)
-        
-
-center_coord = [0,0]
-center_square = 'K15'
-center_coord = get_coord(center_square)
-
-
-loc = pathlib.Path(__file__).parent.absolute()
-folder = str(loc)
-
-file = pathlib.Path('arm_status.json')
-if file.exists():
-    with open(path.join(folder, 'arm_status.json'), 'r') as f:
-        joints_curr = json.loads(f.read())
-else:
-    save_positions()
+def arm_disable():
+    global arm_calibrated
+    arm_calibrated = False
+    pi.wave_tx_stop()
+    for pin in joint_enable_pins:
+        pi.write(pin, 1)
 
 
 if __name__ == "__main__":
@@ -261,26 +286,23 @@ if __name__ == "__main__":
     parser.add_argument('--pos', nargs="*")
     args = parser.parse_args()
 
-    def stop():
-        pi.wave_tx_stop()
-        pi.stop()
-
     def signal_handler(sig, frame):
         print('Ctrl+C')
-        stop()
+        arm_disable()
         sys.exit(0)
 
     signal.signal(signal.SIGINT, signal_handler)
     
     async def start_async():
-        global calibrated
+        global arm_calibrated
 
-        calibrated = args.nocal
+        arm_calibrated = args.nocal
 
         save_positions()
 
         if len(args.pos) == 1:
-            await move_square(args.pos[0])
+            if get_coord(args.pos[0]):
+                await move_square(args.pos[0])
         elif len(args.pos) == 2:
             await move([float(args.pos[0]), float(args.pos[1])])
 

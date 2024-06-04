@@ -1,18 +1,20 @@
 {
     "peach schnapps": {
-        "square": "F7",
+        "square": "A2",
         "empty": false,
         "abv": 0.15
     },
     "grenadine syrup": {
-        "square": "C7",
+        "square": "K7",
         "empty": false,
-        "abv": 0
+        "abv": 0,
+        "density": 1.275
     },
     "tequila": {
         "square": "A1",
         "empty": false,
-        "abv": 0.4
+        "abv": 0.4,
+        "density": 0.927
     },
     "kahlua": {
         "square": "A1",
@@ -22,12 +24,14 @@
     "whiskey": {
         "square": "A1",
         "empty": false,
-        "abv": 0.4
+        "abv": 0.4,
+        "density": 0.927
     },
     "gin": {
         "square": "A1",
         "empty": false,
-        "abv": 0.4
+        "abv": 0.4,
+        "density": 0.927
     },
     "cranberry juice": {
         "square": "A1",
@@ -37,17 +41,22 @@
     "sprite": {
         "square": "A1",
         "empty": false,
-        "abv": 0.0
+        "abv": 0.0,
+        "density": 1.066,
+        "carbon": 1
     },
     "simple syrup": {
         "square": "A1",
         "empty": false,
-        "abv": 0.0
+        "abv": 0.0,
+        "density": 1.275
     },
     "coke": {
         "square": "A1",
         "empty": false,
-        "abv": 0.0
+        "abv": 0.0,
+        "density": 1.066,
+        "carbon": 1
     },
     "lime juice": {
         "square": "A1",
@@ -72,7 +81,8 @@
     "fireball": {
         "square": "A1",
         "empty": false,
-        "abv": 0.33
+        "abv": 0.33,
+        "density": 1.023
     },
     "dark rum": {
         "square": "A1",
@@ -82,17 +92,20 @@
     "vodka": {
         "square": "A1",
         "empty": false,
-        "abv": 0.4
+        "abv": 0.4,
+        "density": 0.927
     },
     "mint syrup": {
         "square": "A1",
         "empty": false,
-        "abv": 0.0
+        "abv": 0.0,
+        "density": 1.275
     },
     "white rum": {
         "square": "A1",
         "empty": false,
-        "abv": 0.4
+        "abv": 0.4,
+        "density": 0.927
     },
     "maraschino": {
         "square": "A1",
@@ -102,7 +115,8 @@
     "brandy": {
         "square": "A1",
         "empty": false,
-        "abv": 0.4
+        "abv": 0.4,
+        "density": 0.927
     },
     "vermouth": {
         "square": "A1",
@@ -112,7 +126,8 @@
     "agave syrup": {
         "square": "A1",
         "empty": false,
-        "abv": 0.0
+        "abv": 0.0,
+        "density": 1.275
     },
     "creme de la violet": {
         "square": "A1",
@@ -132,12 +147,14 @@
     "gingerale": {
         "square": "A1",
         "empty": false,
-        "abv": 0.0
+        "abv": 0.0,
+        "carbon": 1
     },
     "ginger beer": {
         "square": "A1",
         "empty": false,
-        "abv": 0.05
+        "abv": 0.05,
+        "carbon": 1
     },
     "amaretto": {
         "square": "A1",

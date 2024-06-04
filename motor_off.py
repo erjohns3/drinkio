@@ -2,8 +2,10 @@ import pigpio
 
 pi = pigpio.pi()
 
-motor_enable_pins = [5, 23, 17]
+from arm_control import *
+from straw_control import *
+from pump_control import *
 
-for motor in range(3):
-    pi.set_mode(motor_enable_pins[motor], pigpio.OUTPUT)
-    pi.write(motor_enable_pins[motor], 1)
+arm_disable()
+pump_disable()
+straw_disable()
