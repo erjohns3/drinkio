@@ -11,14 +11,12 @@
     <meta http-equiv="Pragma" content="no-cache"/>
     <meta http-equiv="Expires" content="0"/>
     <title>Drink Maker</title>
-    <link rel="manifest" href="manifest.webmanifest?v=3">
+    <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="static/icon48.png">
     <link rel="apple-touch-icon" href="static/icon192.png">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@100&display=swap">
-    <link rel="stylesheet" href="styles.css?23">
+    <link rel="stylesheet" href="styles2.css?v=30">
 </head>
-
-
 
 <body tabindex="-1">
     <template id="template-drink-item">
@@ -28,7 +26,7 @@
     </template>
 
     <template id="template-drink-detail">
-        <div class="drink-item">
+        <div class="drink-header">
             <input class="drink-name" type="text" readonly>
             <div class="close"></div>
         </div>
@@ -84,6 +82,13 @@
         <div id="ingredients-page">
             <div id="ingredient-list"></div>
             <drink-detail page="ingredients" id="detail-ingredients" class="notouch transparent"></drink-detail>
+            <div id="ingredient-info" class="notouch transparent">
+                <div id="ingredient-info-name" class="drink-name"></div>
+                <div class="close"></div>
+                <div id="ingredient-info-square-label">Square</div>
+                <input id="ingredient-info-square" type="text">
+                <div id="ingredient-info-empty">Empty</div>
+            </div>
         </div>
         <div id="user-page">
             <div id="user-name-label">Name: </div>
@@ -121,7 +126,7 @@
         <div id="status-button">Pour</div>
     </div>
 
-    <script src="main.js?v=35"></script>
+    <script src="main2.js"></script>
 </body>
 
 </html>

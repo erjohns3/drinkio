@@ -1773,10 +1773,18 @@
     },
     "a32780cf-6c94-8d11-b3fa-5a3d9579b5": {
         "name": "Eric Laptop",
-        "weight": 0.0,
+        "weight": 170.0,
         "sex": "male",
         "drinks": [],
         "admin": true,
-        "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36"
+        "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+    },
+    "dafc7610-1be4-ec20-b87-981de15019f8": {
+        "name": "Eric Phone",
+        "weight": 170.0,
+        "sex": "male",
+        "drinks": [],
+        "admin": true,
+        "agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
     }
 }

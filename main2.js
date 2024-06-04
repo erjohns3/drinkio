@@ -98,6 +98,11 @@ function socketInit() {
                 }
 
                 ingredientElems[name].updateEmpty();
+                ingredientElems[name].updateSquare();
+
+                if(ingredientInfoName.textContent == name){
+                    setIngredientInfoEmpty(ingredients[name].empty);
+                }
             }
 
             drinkElems['__custom__'].updateEmpty();
@@ -375,7 +380,7 @@ class DrinkDetail extends HTMLElement {
         this.page = this.getAttribute('page');
         
         this.nameElem = this.querySelector('.drink-name');
-        this.itemElem = this.querySelector('.drink-item');
+        this.itemElem = this.querySelector('.drink-header');
 
         this.bodyElem = this.querySelector('.drink-detail-body');
         this.ingredientBoxElem = this.querySelector('.ingredient-box');
@@ -452,6 +457,8 @@ class DrinkDetail extends HTMLElement {
 
         this.tubButton = this.querySelector('.tub-button');
         this.basementButton = this.querySelector('.basement-button');
+
+        this.volumeLimit = false;
 
         this.tubButton.onclick = () => {
             event.stopPropagation();
@@ -554,6 +561,15 @@ class DrinkDetail extends HTMLElement {
         }
 
         this.volume.textContent = "total: " + decimal(totalVolume, 2) + " oz";
+        if(totalVolume > 8.45){
+            this.volumeLimit = true;
+            this.volume.style.color = 'red';
+            this.volume.style.fontWeight = 'bold';
+        }else{
+            this.volumeLimit = false;
+            this.volume.style.color = 'white';
+            this.volume.style.fontWeight = 'normal';
+        }
         this.alcohol.textContent = "drinks: " + decimal(alcoholVolume / 0.6, 1);
         if (totalVolume > 0) {
             this.abv.textContent = "ABV: " + decimal(alcoholVolume * 100 / totalVolume, 1) + "%";
@@ -582,7 +598,7 @@ class DrinkDetail extends HTMLElement {
             }
         }
 
-        if (orderState >= 3) {
+        if (orderState >= 3 || this.volumeLimit) {
             this.basementButton.classList.add("gray");
             this.tubButton.classList.add("gray");
         }else{
@@ -653,12 +669,11 @@ class IngredientItem extends HTMLElement {
         this.name = name;
         this.empty = false;
         this.volume = 0;
-        this.square = ingredients[name].square;
         this.abv = ingredients[name].abv;
 
         this.nameElem = this.querySelector(".ingredient-name");
         this.nameElem.textContent = this.name;
-        this.nameElem.onclick = this.toggleEmpty.bind(this);
+        this.nameElem.onclick = this.editInfo.bind(this);
 
         this.plus = this.querySelector(".ingredient-plus");
         this.minus = this.querySelector(".ingredient-minus");
@@ -669,7 +684,8 @@ class IngredientItem extends HTMLElement {
         this.plus.onclick = this.ingredientPlus.bind(this);
         this.minus.onclick = this.ingredientMinus.bind(this);
 
-        this.querySelector(".ingredient-port").textContent = this.square;
+        this.squareElem = this.querySelector(".ingredient-port");
+        this.squareElem.textContent = ingredients[name].square;
         this.querySelector(".ingredient-abv").textContent = "ABV: " + decimal(this.abv*100, 0) + "%";
 
         // this.plus.addEventListener('touchstart', ()=>{
@@ -703,15 +719,15 @@ class IngredientItem extends HTMLElement {
         // this.buttonInterval = null;
     }
 
-    toggleEmpty(){
-        if(userAdmin){
-            var msg = {
-                uuid: uuid,
-                type: "ingredient",
-                ingredient: this.name,
-                empty: !this.empty
-            };
-            socket.send(JSON.stringify(msg));
+    editInfo(){
+        if(admin){
+            ingredientInfoName.textContent = this.name;
+            ingredientInfoSquare.value = this.squareElem.textContent;
+            setIngredientInfoEmpty(this.empty);
+
+            ingredientInfo.classList.remove("notouch", "transparent");
+            lists['ingredients'].classList.add("notouch", "transparent");
+            drinkElems['__custom__'].classList.add("notouch", "transparent");
         }
     }
 
@@ -722,6 +738,12 @@ class IngredientItem extends HTMLElement {
         } else if (!ingredients[this.name].empty && this.empty) {
             this.classList.remove("drink-empty");
             this.empty = ingredients[this.name].empty;
+        }
+    }
+
+    updateSquare() {
+        if (ingredients[this.name].square != this.squareElem.textContent) {
+            this.squareElem.textContent = ingredients[this.name].square;
         }
     }
 
@@ -864,6 +886,51 @@ var ingredientTemplate = document.getElementById("template-ingredient-item");
 drinkElems['__custom__'] = new DrinkItem('__custom__', 'ingredients');
 drinkElems['__custom__'].nameElem.textContent = 'Custom Drink';
 pages['ingredients'].append(drinkElems['__custom__']);
+
+var ingredientInfo = document.getElementById("ingredient-info");
+ingredientInfo.onclick = function () {
+    ingredientInfo.classList.add("notouch", "transparent");
+    lists['ingredients'].classList.remove("notouch", "transparent");
+    drinkElems['__custom__'].classList.remove("notouch", "transparent");
+}
+var ingredientInfoName = document.getElementById("ingredient-info-name");
+
+var ingredientInfoSquare = document.getElementById("ingredient-info-square");
+ingredientInfoSquare.onclick = (event)=>{
+    event.stopPropagation();
+};
+ingredientInfoSquare.onblur = (event)=>{
+    var msg = {
+        uuid: uuid,
+        type: "ingredient-square",
+        ingredient: ingredientInfoName.textContent,
+        square: ingredientInfoSquare.value
+    };
+    socket.send(JSON.stringify(msg));
+};
+
+var ingredientInfoEmpty = document.getElementById("ingredient-info-empty");
+ingredientInfoEmpty.onclick = function () {
+    event.stopPropagation();
+    var msg = {
+        uuid: uuid,
+        type: "ingredient-empty",
+        ingredient: ingredientInfoName.textContent,
+        empty: !ingredients[ingredientInfoName.textContent].empty
+    };
+    socket.send(JSON.stringify(msg));
+}
+
+function setIngredientInfoEmpty(empty){
+    if(empty && ingredientInfoEmpty.textContent != "Empty"){
+        ingredientInfoEmpty.textContent = "Empty";
+        ingredientInfoEmpty.style.backgroundColor = "var(--color-neg)";
+    }else if(!empty && ingredientInfoEmpty.textContent == "Empty"){
+        ingredientInfoEmpty.textContent = "Full";
+        ingredientInfoEmpty.style.backgroundColor = "var(--color-pos)";
+    }
+}
+
 
 /////////////////////////////////////////
 
