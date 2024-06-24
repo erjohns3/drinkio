@@ -1,9 +1,10 @@
 import math
-import threading
 import pigpio
 import time
 import sys
 import json
+from os import path
+
 import pathlib
 import asyncio
 import board
@@ -22,6 +23,12 @@ PUMP_MICRO_STEP = 16
 PUMP_PRIME_VOLUME = 50
 PUMP_MAX_VOLUME = 250
 PUMP_TIP_CLEAR = 400
+
+file = 'calibration_data.json'
+directory = str(pathlib.Path(__file__).parent.absolute())
+
+with open(path.join(directory, file), 'r') as f:
+    calibration_data = json.loads(f.read())
 
 pi.set_mode(PUMP_ENABLE_PIN, pigpio.OUTPUT)
 pi.set_mode(PUMP_DIR_PIN, pigpio.OUTPUT)
@@ -56,107 +63,17 @@ roll_lut = [
     [0.98, 66],
 ]
 
-WATER_DENSITY = 1
-WATER_CARBON = 0
-water_lut = [
-    [0.00, 0],
-    [3.62, 200],
-    [7.76, 400],
-    [11.76, 600],
-    [16.22, 800],
-    [20.46, 1000],
-    [24.86, 1200],
-    [28.00, 1400],
-    [31.96, 1600],
-    [34.58, 1800],
-    [37.37, 2000],
-    [40.03, 2200],
-    [42.38, 2400],
-    [45.85, 2600],
-    [48.87, 2800],
-    [52.23, 3000],
-    [54.79, 3200],
-    [58.58, 3400],
-    [61.45, 3600],
-    [64.48, 3800],
-    [66.97, 4000],
-    [99.47, 6000],
-]
-
-density_lut = [
-    [0.927, [
-        [0.00, 0],
-        [3.47, 200],
-        [11.27, 600],
-        [19.63, 1000],
-        [26.81, 1400],
-        [29.22, 1600],
-        [34.41, 2000],
-        [40.00, 2600],
-        [45.30, 3000],
-        [52.23, 3600],
-        [57.18, 4000],
-        [82.26, 6000],
-    ]],
-    [1.142, [
-        [0.00, 0],
-        [4.42, 200],
-        [12.93, 600],
-        [27.52, 1200],
-        [37.35, 1800],
-        [43.68, 2400],
-        [49.60, 3000],
-        [57.60, 3600],
-        [66.20, 4200],
-        [122.04, 8400],
-    ]],
-    [1.275, [
-        [0.00, 0],
-        [4.79, 200],
-        [13.58, 600],
-        [28.54, 1200],
-        [37.58, 1800],
-        [42.87, 2400],
-        [45.28, 3000],
-        [47.22, 4200],
-        [52.22, 6000],
-        [62.08, 7800],
-        [75.69, 9600],
-        [84.00, 11400],
-    ]],
-]
-
-carbon_lut = [
-    [1, [
-        [0.00, 0],
-        [22.00, 1200],
-        [33.00, 2400],
-        [39.00, 3000],
-        [44.00, 4200],
-        [56.00, 6000],
-        [65.00, 7200],
-        [87.00, 12000],
-    ]],
-]
-
-
-for i in range(len(density_lut)):
-    for j in range(len(density_lut[i][1])):
-        density_lut[i][1][j][0] /= density_lut[i][0]
-
-index = len(density_lut)
-for i in range(len(density_lut)):
-    if density_lut[i][0] > WATER_DENSITY:
-        index = i
-        break
-density_lut.insert(index, (WATER_DENSITY, water_lut))
-
-index = len(carbon_lut)
-for i in range(len(carbon_lut)):
-    if carbon_lut[i][0] > WATER_CARBON:
-        index = i
-        break
-carbon_lut.insert(index, (WATER_CARBON, water_lut))
+density_lut = []
+carbonation_lut = []
+for key in calibration_data:
+    data = calibration_data[key]
+    # data['volume'] = []
+    for mass in data['mass']:
+        data['volume'].append([mass[0] / data['density'], mass[1]])
+    density_lut.append([data['density'], key])
+    carbonation_lut.append([data['carbonation'], key])
+density_lut.sort(key=lambda x: x[0])
+carbonation_lut.sort(key=lambda x: x[0])
 
 
 def remap(old_val, old_low, old_high, new_low, new_high):
@@ -182,14 +99,14 @@ def get_attribute_lut(volume, attribute, lut):
     for i in range(1, len(lut)):
         if lut[i][0] > attribute:
             break
-    return remap(attribute, lut[i-1][0], lut[i][0], get_roller_steps(volume, lut[i-1][1]), get_roller_steps(volume, lut[i][1]))
+    return remap(attribute, lut[i-1][0], lut[i][0], get_roller_steps(volume, calibration_data[lut[i-1][1]]['volume']), get_roller_steps(volume, calibration_data[lut[i][1]]['volume']))
 
 
-def get_pump_steps(volume, density, carbon):
-    steps_water = get_roller_steps(volume, water_lut)
+def get_pump_steps(volume, density, carbonation):
+    steps_water = get_roller_steps(volume, calibration_data['water']['volume'])
     mult_density = get_attribute_lut(volume, density, density_lut) / steps_water
-    mult_carbon = get_attribute_lut(volume, carbon, carbon_lut) / steps_water
-    return round(steps_water * mult_density * mult_carbon)
+    # mult_carbonation = get_attribute_lut(volume, carbonation, carbonation_lut) / steps_water
+    return round(steps_water * mult_density)
 
 
 def get_ml(oz):
@@ -207,7 +124,7 @@ async def pump(steps, frequency=1000, zero=False):
     steps = step_rounds * step_group
 
     pump_offset = (steps + pump_offset) % 200
-    print(f'pump steps: {steps}, offset: {pump_offset}')
+    print(f'    PUMP steps: {steps}, offset: {pump_offset}')
 
     pi.wave_clear()
 
@@ -269,11 +186,12 @@ async def pump(steps, frequency=1000, zero=False):
         pressure_index += 1
         pressure_avg = pressure_total / len(pressure_list)
         # print(f'pressure - curr: {round(pressure_curr)}, avg: {round(pressure_avg)}')
-        if time.time() - start_time > time_elapsed:
-            print(f'pump time remaining: {time_total - time_elapsed}')
-            time_elapsed += 1
+        if __name__ == "__main__":
+            if time.time() - start_time > time_elapsed:
+                print(f'    PUMP time remaining: {time_total - time_elapsed}')
+                time_elapsed += 1
         await asyncio.sleep(0.02)
-    print(f'pump pressure: {round(pressure_avg)}')
+    print(f'    PUMP pressure: {round(pressure_avg)}')
     return pressure_avg
 
 
@@ -293,9 +211,9 @@ if __name__ == "__main__":
     import signal
 
     parser = argparse.ArgumentParser()
-    parser.add_argument('--steps', nargs="*")
-    parser.add_argument('--volume', nargs="*")
-    parser.add_argument('--frequency', nargs="*")
+    parser.add_argument('--steps', type=int)
+    parser.add_argument('--volume', type=float)
+    parser.add_argument('--frequency', type=float, default=1000)
     args = parser.parse_args()
 
     def signal_handler(sig, frame):
@@ -309,22 +227,15 @@ if __name__ == "__main__":
 
     async def start_async():
         if args.volume:
-            volume = float(args.volume[0])
             density = 1
-            carbon = 0
-            steps = get_pump_steps(volume, density, carbon)
-            print(steps)
-            # await pump(steps)
+            carbonation = 0
+            steps = get_pump_steps(args.volume, density, carbonation)
+            await pump(steps)
         elif args.steps:
-            steps = int(args.steps[0])
+            steps = args.steps
             if steps == 0:
                 pump_disable()
                 return
-            if args.frequency:
-                frequency = float(args.frequency[0])
-            else:
-                frequency = 1000
-            await pump(steps, frequency=frequency)
-
+            await pump(steps, frequency=args.frequency)
 
     asyncio.run(start_async())

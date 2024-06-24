@@ -34,12 +34,9 @@ with open(path.join(directory, 'viscosity_data.json'), 'r') as f:
     log = json.loads(f.read())
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--name', nargs="*")
-parser.add_argument('--density', nargs="*")
+parser.add_argument('--name', type=str, default='unknown')
+parser.add_argument('--density', type=float, default=1)
 args = parser.parse_args()
-
-name = args.name[0]
-density = float(args.density[0])
 
 VOLUME_STOP = 30
 VISCOSITY_WATER = 1
@@ -53,7 +50,7 @@ async def start_async():
     while True:
         mass_high = await scale_read()
         mass = mass_high - mass_zero
-        volume = mass / density
+        volume = mass / args.density
         if mass > 1 and start_time == 0:
             volume_low = volume
             start_time = time.time()
@@ -63,8 +60,8 @@ async def start_async():
         print(f'mass: {steps}, volume: {volume}')
 
     log.append({
-        "name": name,
-        "density": density,
+        "name": args.name,
+        "density": args.density,
         "viscosity": viscosity
     })
 

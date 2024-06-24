@@ -29,7 +29,6 @@ class State(Enum):
     CLEANING = 6
 
 CUP_POS = [0,-19]
-RINSE_POS = 'F16'
 
 DRINK_OZ = 0.6
 
@@ -268,8 +267,8 @@ def standardize_config():
             ingredients[name]['abv'] = 0
         if 'density' not in ingredients[name]:
             ingredients[name]['density'] = 1
-        if 'carbon' not in ingredients[name]:
-            ingredients[name]['carbon'] = 0
+        if 'carbonation' not in ingredients[name]:
+            ingredients[name]['carbonation'] = 0
 
 def sort_ingredients():
     global ingredients
@@ -397,7 +396,7 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
 
         volume = get_ml(ingredient_list[ingredient])
         density = ingredients[ingredient]["density"]
-        carbon = ingredients[ingredient]["carbon"]
+        carbonation = ingredients[ingredient]["carbonation"]
 
         print(f'Ingredient: {ingredient}, Square: {ingredients[ingredient]["square"]}, Volume(ml): {volume}')
 
@@ -417,15 +416,11 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
         await straw_drive()
 
         if await check_cancel(): break
-        steps = get_pump_steps(volume, density, carbon)
+        steps = get_pump_steps(volume, density, carbonation)
         pressure = await pump(steps)
         print(f'pressure: {pressure}')
 
         await straw_up()
-        
-        if await check_cancel(): break
-        clear_steps = get_pump_steps(PUMP_PRIME_VOLUME, density, carbon)
-        await pump(clear_steps, zero=True)
 
         if pressure >= PRESSURE_EMPTY and volume >= 14.5:
             print(f"ingredient empty", flush=True)
@@ -437,7 +432,12 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
         # cleaning outside
         if i < len(ingredient_list)-1:
             if await check_cancel(): break
-            await move_square(RINSE_POS)
+            await move_square(ingredients['water']["square"])
+
+            if await check_cancel(): break
+            clear_steps = get_pump_steps(PUMP_PRIME_VOLUME, density, carbonation)
+            await pump(clear_steps, zero=True)
+
             if await check_cancel(): break
             await straw_lower()
             await straw_up()
@@ -463,7 +463,7 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
     await set_state(State.CLEANING)
 
     # cleaning inside and outside
-    await move_square(RINSE_POS)
+    await move_square(ingredients['dunk water']["square"])
 
     await straw_lower()
 
@@ -472,6 +472,8 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
     
     clean_steps += 3000
     await pump(-clean_steps, zero=True)
+
+    await straw_up()
 
     save_order_safe()
 

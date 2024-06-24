@@ -1,13 +1,14 @@
 {
     "Margarita": {
         "lime juice": 0.7,
-        "simple syrup": 0.7,
+        "agave syrup": 0.7,
         "tequila": 1.2,
         "triple sec": 0.7
     },
     "Cosmopolitan": {
         "vodka": 1.4,
         "cranberry juice": 0.7,
+        "simple syrup": 0.5,
         "lime juice": 0.7,
         "triple sec": 0.7
     },
@@ -55,7 +56,7 @@
     "Vodka Cranberry": {
         "vodka": 1.5,
         "cranberry juice": 2,
-        "simple syrup": 1
+        "simple syrup": 0.5
     },
     "Daiquiri": {
         "white rum": 2,
@@ -79,6 +80,7 @@
         "vodka": 1.2,
         "peach schnapps": 0.4,
         "cranberry juice": 1.6,
+        "simple syrup": 0.5,
         "orange juice": 1.6
     },
     "Mint Julep": {

@@ -43,7 +43,7 @@
         "empty": false,
         "abv": 0.0,
         "density": 1.066,
-        "carbon": 1
+        "carbonation": 1
     },
     "simple syrup": {
         "square": "A1",
@@ -56,7 +56,7 @@
         "empty": false,
         "abv": 0.0,
         "density": 1.066,
-        "carbon": 1
+        "carbonation": 1
     },
     "lime juice": {
         "square": "A1",
@@ -148,13 +148,13 @@
         "square": "A1",
         "empty": false,
         "abv": 0.0,
-        "carbon": 1
+        "carbonation": 1
     },
     "ginger beer": {
         "square": "A1",
         "empty": false,
         "abv": 0.05,
-        "carbon": 1
+        "carbonation": 1
     },
     "amaretto": {
         "square": "A1",
