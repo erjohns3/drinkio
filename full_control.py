@@ -18,7 +18,7 @@ from pump_control import *
 parser = argparse.ArgumentParser()
 parser.add_argument('--testing', action='store_true', default=False)
 parser.add_argument('--nocal', action='store_true', default=False)
-parser.add_argument('--pos', nargs="*")
+parser.add_argument('--pos', type=float, nargs=2)
 parser.add_argument('--volume', type=float)
 args = parser.parse_args()
 
@@ -65,7 +65,7 @@ async def start_async():
 
     volume = float(args.volume)
     density = 1
-    carbon = 0
+    carbonation = 0
     print(f'volume: {volume}')
 
     dirty = False
@@ -91,13 +91,13 @@ async def start_async():
 
         if await check_cancel(): return
         total_volume += volume
-        steps = get_pump_steps(volume, density, carbon)
+        steps = get_pump_steps(volume, density, carbonation)
         pressure = await pump_steps(steps)
 
         await straw_up()
         
         if await check_cancel(): return
-        clear_steps = get_pump_steps(PUMP_PRIME_VOLUME, density, carbon)
+        clear_steps = get_pump_steps(PUMP_PRIME_VOLUME, density, carbonation)
         clear_steps += (200 - (steps + clear_steps % 200)) % 200
         clear_pressure = await pump_steps(clear_steps)
         pressure = min(pressure, clear_pressure)

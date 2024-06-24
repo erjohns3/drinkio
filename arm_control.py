@@ -281,7 +281,6 @@ if __name__ == "__main__":
     import signal
 
     parser = argparse.ArgumentParser()
-    parser.add_argument('--testing', action='store_true', default=False)
     parser.add_argument('--nocal', action='store_true', default=False)
     parser.add_argument('--pos', nargs="*")
     args = parser.parse_args()

@@ -176,7 +176,7 @@ def get_attribute_mult(attribute, step_offset, step_base, attribute_offset, attr
 
 volume = float(sys.argv[1])
 density = 1
-carbon = 0
+carbonation = 0
 
 
 def pump_steps(steps):
@@ -247,25 +247,25 @@ def straw_up():
 curr_order = {}
 
 
-def get_pump_steps(volume, density, carbon):
+def get_pump_steps(volume, density, carbonation):
 
     step_water = get_lut_steps(volume, water_lut)
     step_syrup = get_lut_steps(volume, syrup_lut)
     step_seltzer = get_lut_steps(volume, seltzer_lut)
 
-    carbon_mult = get_attribute_mult(carbon, step_seltzer, step_water, SELTZER_CARBON, WATER_CARBON)
+    carbon_mult = get_attribute_mult(carbonation, step_seltzer, step_water, SELTZER_CARBON, WATER_CARBON)
     density_mult = get_attribute_mult(density, step_syrup, step_water, SYRUP_DENSITY, WATER_DENSITY)
 
     return step_water * carbon_mult * density_mult
 
 
-def pump(volume, density, carbon, x, y):
+def pump(volume, density, carbonation, x, y):
 
     move(x, y)
 
     straw_down()
 
-    steps = get_pump_steps(volume, density, carbon)
+    steps = get_pump_steps(volume, density, carbonation)
     steps = pump_steps(steps)
 
     straw_up()

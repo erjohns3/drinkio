@@ -1,77 +1,85 @@
-import threading
-import pigpio
 import time
 import sys
 import json
 import signal
 import pathlib
 import asyncio
+import datetime
 
-from enum import Enum
 import argparse
-import math
 from os import path
 
 from scale import *
 from pump_control import *
 
+
 def signal_handler(sig, frame):
     print('Ctrl+C')
+    scale_close()
+    write()
     sys.exit(0)
 
 signal.signal(signal.SIGINT, signal_handler)
 
-step_cases = [200]
-for steps in range(600, 15000, 600):
-    step_cases.append(steps)
-
-data = []
+data = [[0,0]]
 log = []
+file = 'calibration_data.json'
 
-loc = pathlib.Path(__file__).parent.absolute()
-directory = str(loc)
+directory = str(pathlib.Path(__file__).parent.absolute())
 
-with open(path.join(directory, 'calibration_data.json'), 'r') as f:
+with open(path.join(directory, file), 'r') as f:
     log = json.loads(f.read())
 
 parser = argparse.ArgumentParser()
-parser.add_argument('--name', nargs="*")
-parser.add_argument('--density', nargs="*")
-parser.add_argument('--viscosity', nargs="*")
-parser.add_argument('--carbonation', nargs="*")
+parser.add_argument('--name', type=str, default='unknown')
+parser.add_argument('--density', type=float, default=1)
+parser.add_argument('--viscosity', type=float, default=1)
+parser.add_argument('--carbonation', type=float, default=0)
 args = parser.parse_args()
 
-name = args.name[0]
-density = float(args.density[0])
-viscosity = float(args.viscosity[0])
-carbonation = float(args.carbonation[0])
+
+def write():
+    log[args.name] = {
+        'density': args.density,
+        'viscosity': args.viscosity,
+        'carbonation': args.carbonation,
+        'date': str(datetime.datetime.now()),
+        'mult': SCALE_MULT,
+        'mass': data
+    }
+
+    with open(path.join(directory, file), 'w') as f:
+        json.dump(log, f, indent=4)
+
 
 async def start_async():
+    print('calibrating...')
+    steps = 200
+    volume = 0
 
-    for steps in step_cases:
-        mass_high = await scale_read(30)
+    await pump(-400)
+    await asyncio.sleep(5)
+
+    while steps < 16000 and volume < 200:
+        mass_high = scale_read(50)
         await pump(steps)
-        await asyncio.sleep(2)
-        mass_low = await scale_read(30)
+        await asyncio.sleep(5)
+        mass_low = scale_read(50)
         mass = mass_high - mass_low
-        volume = mass / density
-        await pump(-steps - 2000)
-        await asyncio.sleep(2)
+        volume = mass / args.density
         data.append([mass, steps])
-        print(f'steps: {steps}, volume: {mass}')
-        if volume > 80:
-            break
+        print(f'mass: {mass}, steps: {steps}')
+        await pump(-steps - 2000)
+        if steps < 600:
+            steps += 200 
+        elif volume < 80:
+            steps += 600
+        else:
+            steps += 3600
+        await asyncio.sleep(5)
 
-    log.append({
-        "name": name,
-        "density": density,
-        "viscosity": viscosity,
-        "carbonation": carbonation,
-        "mass data": data
-    })
-
-    with open(path.join(directory, 'calibration_data.json'), 'w') as f:
-        json.dump(log, f, indent=4)
+    scale_close()
+    write()
     
 
 asyncio.run(start_async())
