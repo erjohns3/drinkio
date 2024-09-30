@@ -113,6 +113,12 @@ def get_ml(oz):
     return oz * 29.5735
 
 
+async def pump_wash(count):
+    for i in range(count):
+        clean_steps = get_pump_steps(PUMP_MAX_VOLUME, 1, 0)
+        await pump(clean_steps, zero=True)
+
+
 async def pump(steps, frequency=1000, zero=False):
     global pump_offset
 
@@ -213,6 +219,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument('--steps', type=int)
     parser.add_argument('--volume', type=float)
+    parser.add_argument('--density', type=float, default=1)
+    parser.add_argument('--carbonation', type=float, default=0)
     parser.add_argument('--frequency', type=float, default=1000)
     args = parser.parse_args()
 
@@ -227,9 +235,7 @@ if __name__ == "__main__":
 
     async def start_async():
         if args.volume:
-            density = 1
-            carbonation = 0
-            steps = get_pump_steps(args.volume, density, carbonation)
+            steps = get_pump_steps(args.volume, args.density, args.carbonation)
             await pump(steps)
         elif args.steps:
             steps = args.steps

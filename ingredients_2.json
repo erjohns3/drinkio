@@ -60,21 +60,21 @@
         "empty": false,
         "abv": 0.0,
         "density": 1.066,
-        "carbonation": 0
+        "carbonation": 1
     },
     "coke": {
         "square": "K25",
         "empty": false,
         "abv": 0.0,
         "density": 1.066,
-        "carbonation": 0
+        "carbonation": 1
     },
     "gingerale": {
         "square": "K28",
         "empty": false,
         "abv": 0.0,
         "density": 1.066,
-        "carbonation": 0
+        "carbonation": 1
     },
     "cranberry juice": {
         "square": "E2",
@@ -264,6 +264,13 @@
         "abv": 0.4,
         "density": 1,
         "carbonation": 0
+    },
+    "seltzer water": {
+        "square": "E16",
+        "empty": false,
+        "abv": 0.0,
+        "density": 1,
+        "carbonation": 1
     },
     "water": {
         "square": "E16",
