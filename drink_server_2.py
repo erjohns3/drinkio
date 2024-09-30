@@ -17,7 +17,13 @@ from os import path
 from arm_control import *
 from straw_control import *
 from pump_control import *
+from carbonator_control import *
 
+
+straw_disable()
+arm_disable()
+pump_disable()
+carbonator_reset()
 
 class State(Enum):
     UNWATCHED = 0
@@ -226,6 +232,7 @@ def signal_handler(sig, frame):
         straw_disable()
         arm_disable()
         pump_disable()
+        carbonator_reset()
         pi.stop()
 
     # tracking.DB.backup_db()
@@ -269,6 +276,8 @@ def standardize_config():
             ingredients[name]['density'] = 1
         if 'carbonation' not in ingredients[name]:
             ingredients[name]['carbonation'] = 0
+        if 'input_carbonation' not in ingredients[name]:
+            ingredients[name]['input_carbonation'] = 0
 
 def sort_ingredients():
     global ingredients
@@ -389,14 +398,13 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
     await pump(-PUMP_TIP_CLEAR, zero=True)
     await pump(PUMP_TIP_CLEAR, zero=True)
 
-    i = 0
-
     for ingredient in ingredient_list:
         if await check_cancel(): return
 
         volume = get_ml(ingredient_list[ingredient])
         density = ingredients[ingredient]["density"]
         carbonation = ingredients[ingredient]["carbonation"]
+        input_carbonation = ingredients[ingredient]["input_carbonation"]
 
         print(f'Ingredient: {ingredient}, Square: {ingredients[ingredient]["square"]}, Volume(ml): {volume}')
 
@@ -404,19 +412,21 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
 
         total_volume += volume
 
-        if total_volume > PUMP_MAX_VOLUME:
-            print(f'drink too large: {total_volume}')
-            break
-
         if await check_cancel(): break
         await move_square(ingredients[ingredient]["square"])
+
+        if carbonation > 0:
+            if volume > CARBONATOR_MAX_VOLUME:
+                print(f'carbonated ingredient too large: {volume}')
+                break
+            carbonator_close()
         
         if await check_cancel(): break
         dirty = True
         await straw_drive()
 
         if await check_cancel(): break
-        steps = get_pump_steps(volume, density, carbonation)
+        steps = get_pump_steps(volume, density, input_carbonation)
         pressure = await pump(steps)
         print(f'pressure: {pressure}')
 
@@ -430,50 +440,47 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
             await broadcast_config()
  
         # cleaning outside
-        if i < len(ingredient_list)-1:
-            if await check_cancel(): break
-            await move_square(ingredients['water']["square"])
+        # move over bucket first because of dripping when pumping
+        if await check_cancel(): break
+        await move_square(ingredients['water']["square"])
 
-            if await check_cancel(): break
-            clear_steps = get_pump_steps(PUMP_PRIME_VOLUME, density, carbonation)
-            await pump(clear_steps, zero=True)
+        if await check_cancel(): break
+        clear_steps = get_pump_steps(PUMP_PRIME_VOLUME, density, input_carbonation)
+        await pump(clear_steps, zero=True)
 
-            if await check_cancel(): break
-            await straw_lower()
-            await straw_up()
-            await pump(-PUMP_TIP_CLEAR, zero=True)
-            await pump(PUMP_TIP_CLEAR, zero=True)
+        if await check_cancel(): break
+        await straw_lower()
+        await straw_up()
+        await pump(-PUMP_TIP_CLEAR, zero=True)
+        await pump(PUMP_TIP_CLEAR, zero=True)
 
-        i += 1
+        if carbonation > 0:
+            carbonator_fill()
+            carbonator_open()
 
     if not dirty: return
-
-    # await move_square(CUP_POS)
-    await move(CUP_POS)
-
-    await straw_lower()
-
-    pour_steps = get_pump_steps(total_volume, 1, 0) + 3000
-    await pump(-pour_steps, zero=True)
     
     await set_state(State.FINISHED)
     cancel_pour = False
-    await straw_up()
     queue[0] = "cleaning"
     await set_state(State.CLEANING)
 
     # cleaning inside and outside
     await move_square(ingredients['dunk water']["square"])
 
+    carbonator_close()
+
     await straw_lower()
 
-    clean_steps = get_pump_steps(PUMP_MAX_VOLUME, 1, 0)
+    clean_steps = get_pump_steps(CARBONATOR_MAX_VOLUME, 1, 0)
     await pump(clean_steps, zero=True)
-    
-    clean_steps += 3000
-    await pump(-clean_steps, zero=True)
 
     await straw_up()
+
+    clear_steps = get_pump_steps(PUMP_PRIME_VOLUME, density, input_carbonation)
+    await pump(clear_steps, zero=True)
+
+    carbonator_open()
 
     save_order_safe()
 
