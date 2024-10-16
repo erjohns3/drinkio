@@ -16,7 +16,7 @@ GRID_Y = 1.384
 
 RAD_MIN = 8
 
-arm_calibrated = False
+calibrated = False
 
 joints_curr = [0, 0]
 joints_desired = [0, 0]
@@ -133,16 +133,16 @@ async def cal_joint(motor):
 
 
 async def move(pos):
-    global right_hand, arm_calibrated
+    global right_hand, calibrated
 
-    await arm_enable()
+    await enable()
 
-    if not arm_calibrated:
+    if not calibrated:
         cal_shoulder = asyncio.create_task(cal_joint(0))
         cal_elbow = asyncio.create_task(cal_joint(1))
         await cal_shoulder
         await cal_elbow
-        arm_calibrated = True
+        calibrated = True
 
     save_positions()
 
@@ -257,7 +257,7 @@ async def move_square(square):
     await move(pos)
 
 
-async def arm_enable():
+async def enable():
     wait = False
     for motor in range(2):
         if pi.read(joint_enable_pins[motor]):
@@ -268,9 +268,9 @@ async def arm_enable():
         await asyncio.sleep(0.5)
 
 
-def arm_disable():
-    global arm_calibrated
-    arm_calibrated = False
+def disable():
+    global calibrated
+    calibrated = False
     pi.wave_tx_stop()
     for pin in joint_enable_pins:
         pi.write(pin, 1)
@@ -287,15 +287,15 @@ if __name__ == "__main__":
 
     def signal_handler(sig, frame):
         print('Ctrl+C')
-        arm_disable()
+        disable()
         sys.exit(0)
 
     signal.signal(signal.SIGINT, signal_handler)
     
     async def start_async():
-        global arm_calibrated
+        global calibrated
 
-        arm_calibrated = args.nocal
+        calibrated = args.nocal
 
         save_positions()
 

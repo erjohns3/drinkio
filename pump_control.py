@@ -15,14 +15,14 @@ pi = pigpio.pi()
 i2c = board.I2C()
 mpr = adafruit_mprls.MPRLS(i2c, psi_min=0, psi_max=25)
 
-PUMP_ENABLE_PIN = 23
-PUMP_DIR_PIN = 24
-PUMP_PULSE_PIN = 25
+ENABLE_PIN = 23
+DIR_PIN = 24
+PULSE_PIN = 25
 
-PUMP_MICRO_STEP = 16
-PUMP_PRIME_VOLUME = 50
-PUMP_MAX_VOLUME = 250
-PUMP_TIP_CLEAR = 400
+MICRO_STEP = 16
+PRIME_VOLUME = 50
+MAX_VOLUME = 250
+TIP_CLEAR = 400
 
 file = 'calibration_data.json'
 directory = str(pathlib.Path(__file__).parent.absolute())
@@ -30,11 +30,11 @@ directory = str(pathlib.Path(__file__).parent.absolute())
 with open(path.join(directory, file), 'r') as f:
     calibration_data = json.loads(f.read())
 
-pi.set_mode(PUMP_ENABLE_PIN, pigpio.OUTPUT)
-pi.set_mode(PUMP_DIR_PIN, pigpio.OUTPUT)
-pi.set_mode(PUMP_PULSE_PIN, pigpio.OUTPUT)
+pi.set_mode(ENABLE_PIN, pigpio.OUTPUT)
+pi.set_mode(DIR_PIN, pigpio.OUTPUT)
+pi.set_mode(PULSE_PIN, pigpio.OUTPUT)
 
-pump_offset = 0
+offset = 0
 
 ROLLER_STEPS = 200 / 3
 roll_lut = [
@@ -102,7 +102,7 @@ def get_attribute_lut(volume, attribute, lut):
     return remap(attribute, lut[i-1][0], lut[i][0], get_roller_steps(volume, calibration_data[lut[i-1][1]]['volume']), get_roller_steps(volume, calibration_data[lut[i][1]]['volume']))
 
 
-def get_pump_steps(volume, density, carbonation):
+def get_steps(volume, density, carbonation):
     steps_water = get_roller_steps(volume, calibration_data['water']['volume'])
     mult_density = get_attribute_lut(volume, density, density_lut) / steps_water
     # mult_carbonation = get_attribute_lut(volume, carbonation, carbonation_lut) / steps_water
@@ -113,53 +113,53 @@ def get_ml(oz):
     return oz * 29.5735
 
 
-async def pump_wash(count):
+async def wash(count):
     for i in range(count):
-        clean_steps = get_pump_steps(PUMP_MAX_VOLUME, 1, 0)
+        clean_steps = get_steps(MAX_VOLUME, 1, 0)
         await pump(clean_steps, zero=True)
 
 
 async def pump(steps, frequency=1000, zero=False):
-    global pump_offset
+    global offset
 
     if zero:
-        steps = round(steps - ((steps + pump_offset) % (math.copysign(200, steps)*-1)))
+        steps = round(steps - ((steps + offset) % (math.copysign(200, steps)*-1)))
 
     step_group = math.ceil(abs(steps) / 65000)
     step_rounds = round(steps / step_group)
     steps = step_rounds * step_group
 
-    pump_offset = (steps + pump_offset) % 200
-    print(f'    PUMP steps: {steps}, offset: {pump_offset}')
+    offset = (steps + offset) % 200
+    print(f'    PUMP steps: {steps}, offset: {offset}')
 
     pi.wave_clear()
 
-    await pump_enable()
+    await enable()
 
     pulses = []
 
     if steps >= 0:
-        pulses.append(pigpio.pulse(1<<PUMP_DIR_PIN, 0, 1000))
+        pulses.append(pigpio.pulse(1<<DIR_PIN, 0, 1000))
     else:
-        pulses.append(pigpio.pulse(0, 1<<PUMP_DIR_PIN, 1000))
+        pulses.append(pigpio.pulse(0, 1<<DIR_PIN, 1000))
 
     pi.wave_add_generic(pulses)
     setup_wave = pi.wave_create()
 
     pulses = []
 
-    step_period = round(1000000/(frequency*PUMP_MICRO_STEP)/2)
+    step_period = round(1000000/(frequency*MICRO_STEP)/2)
 
-    for i in range(PUMP_MICRO_STEP * step_group):
-        pulses.append(pigpio.pulse(0, 1<<PUMP_PULSE_PIN, step_period))
-        pulses.append(pigpio.pulse(1<<PUMP_PULSE_PIN, 0, step_period))
+    for i in range(MICRO_STEP * step_group):
+        pulses.append(pigpio.pulse(0, 1<<PULSE_PIN, step_period))
+        pulses.append(pigpio.pulse(1<<PULSE_PIN, 0, step_period))
     pi.wave_add_generic(pulses)
 
     full_step_wave = pi.wave_create()
 
     # pi.wave_add_generic([
-    #     pulses.append(pigpio.pulse(0, 1<<PUMP_PULSE_PIN, step_period)),
-    #     pulses.append(pigpio.pulse(1<<PUMP_PULSE_PIN, 0, step_period))
+    #     pulses.append(pigpio.pulse(0, 1<<PULSE_PIN, step_period)),
+    #     pulses.append(pigpio.pulse(1<<PULSE_PIN, 0, step_period))
     # ])
     # micro_step_wave = pi.wave_create()
 
@@ -201,15 +201,15 @@ async def pump(steps, frequency=1000, zero=False):
     return pressure_avg
 
 
-async def pump_enable():
-    if pi.read(PUMP_ENABLE_PIN):
-        pi.write(PUMP_PULSE_PIN, 1)
-        pi.write(PUMP_ENABLE_PIN, 0)
+async def enable():
+    if pi.read(ENABLE_PIN):
+        pi.write(PULSE_PIN, 1)
+        pi.write(ENABLE_PIN, 0)
         await asyncio.sleep(0.5)
 
 
-def pump_disable():
-    pi.write(PUMP_ENABLE_PIN, 1)
+def disable():
+    pi.write(ENABLE_PIN, 1)
 
 
 if __name__ == "__main__":
@@ -226,7 +226,7 @@ if __name__ == "__main__":
 
     def signal_handler(sig, frame):
         print('Ctrl+C')
-        pump_disable()
+        disable()
         pi.stop()
         sys.exit(0)
 
@@ -235,12 +235,12 @@ if __name__ == "__main__":
 
     async def start_async():
         if args.volume:
-            steps = get_pump_steps(args.volume, args.density, args.carbonation)
+            steps = get_steps(args.volume, args.density, args.carbonation)
             await pump(steps)
-        elif args.steps:
+        elif args.steps != None:
             steps = args.steps
             if steps == 0:
-                pump_disable()
+                disable()
                 return
             await pump(steps, frequency=args.frequency)
 

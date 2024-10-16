@@ -14,16 +14,16 @@ import argparse
 import math
 from os import path
 
-from arm_control import *
-from straw_control import *
-from pump_control import *
-from carbonator_control import *
+import arm_control as ARM
+import straw_control as STRAW
+import pump_control as PUMP
+import carbonator_control as CARBONATOR
 
 
-straw_disable()
-arm_disable()
-pump_disable()
-carbonator_reset()
+STRAW.disable()
+ARM.disable()
+PUMP.disable()
+CARBONATOR.reset()
 
 class State(Enum):
     UNWATCHED = 0
@@ -77,12 +77,12 @@ async def sleep_timer():
     while True:
         sleep_time += 1
         if sleep_time == 5:
-            straw_up()
+            STRAW.up()
         if sleep_time == SLEEP_TIMEOUT:
-            arm_disable()
-            pump_disable()
-            # clear_steps = get_pump_steps(PUMP_PRIME_VOLUME, 1, 0)
-            # await pump(-clear_steps, frequency=50, zero=True)
+            ARM.disable()
+            PUMP.disable()
+            # clear_steps = PUMP.get_steps(PUMP.PRIME_VOLUME, 1, 0)
+            # await PUMP.pump(-clear_steps, frequency=50, zero=True)
             # sleep_time += 1
         await asyncio.sleep(60)
 
@@ -92,8 +92,8 @@ async def wake():
     # while sleep_time == SLEEP_TIMEOUT:
     #     await asyncio.sleep(0.1)
     if sleep_time >= SLEEP_TIMEOUT:
-        await arm_enable()
-        await pump_enable()
+        await ARM.enable()
+        await PUMP.enable()
     sleep_time = 0
 
 
@@ -229,10 +229,10 @@ def signal_handler(sig, frame):
     if pi is None:
         print('signal_handler skipped for testing', flush=True)
     else:
-        straw_disable()
-        arm_disable()
-        pump_disable()
-        carbonator_reset()
+        STRAW.disable()
+        ARM.disable()
+        PUMP.disable()
+        CARBONATOR.reset()
         pi.stop()
 
     # tracking.DB.backup_db()
@@ -393,10 +393,10 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
 
     await wake()
 
-    await straw_up()
+    await STRAW.up()
 
-    await pump(-PUMP_TIP_CLEAR, zero=True)
-    await pump(PUMP_TIP_CLEAR, zero=True)
+    await PUMP.pump(-PUMP.TIP_CLEAR, zero=True)
+    await PUMP.pump(PUMP.TIP_CLEAR, zero=True)
 
     for ingredient in ingredient_list:
         if await check_cancel(): return
@@ -413,24 +413,24 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
         total_volume += volume
 
         if await check_cancel(): break
-        await move_square(ingredients[ingredient]["square"])
+        await ARM.move_square(ingredients[ingredient]["square"])
 
         if carbonation > 0:
-            if volume > CARBONATOR_MAX_VOLUME:
+            if volume > CARBONATOR.MAX_VOLUME:
                 print(f'carbonated ingredient too large: {volume}')
                 break
-            carbonator_close()
+            CARBONATOR.close()
         
         if await check_cancel(): break
         dirty = True
-        await straw_drive()
+        await STRAW.drive()
 
         if await check_cancel(): break
-        steps = get_pump_steps(volume, density, input_carbonation)
-        pressure = await pump(steps)
+        steps = PUMP.get_steps(volume, density, input_carbonation)
+        pressure = await PUMP.pump(steps)
         print(f'pressure: {pressure}')
 
-        await straw_up()
+        await STRAW.up()
 
         if pressure >= PRESSURE_EMPTY and volume >= 14.5:
             print(f"ingredient empty", flush=True)
@@ -442,21 +442,21 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
         # cleaning outside
         # move over bucket first because of dripping when pumping
         if await check_cancel(): break
-        await move_square(ingredients['water']["square"])
+        await ARM.move_square(ingredients['water']["square"])
 
         if await check_cancel(): break
-        clear_steps = get_pump_steps(PUMP_PRIME_VOLUME, density, input_carbonation)
-        await pump(clear_steps, zero=True)
+        clear_steps = PUMP.get_steps(PUMP.PRIME_VOLUME, density, input_carbonation)
+        await PUMP.pump(clear_steps, zero=True)
 
         if await check_cancel(): break
-        await straw_lower()
-        await straw_up()
-        await pump(-PUMP_TIP_CLEAR, zero=True)
-        await pump(PUMP_TIP_CLEAR, zero=True)
+        await STRAW.lower()
+        await STRAW.up()
+        await PUMP.pump(-PUMP.TIP_CLEAR, zero=True)
+        await PUMP.pump(PUMP.TIP_CLEAR, zero=True)
 
         if carbonation > 0:
-            carbonator_fill()
-            carbonator_open()
+            CARBONATOR.pressurize()
+            CARBONATOR.open()
 
     if not dirty: return
     
@@ -466,21 +466,21 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
     await set_state(State.CLEANING)
 
     # cleaning inside and outside
-    await move_square(ingredients['dunk water']["square"])
+    await ARM.move_square(ingredients['dunk water']["square"])
 
-    carbonator_close()
+    CARBONATOR.close()
 
-    await straw_lower()
+    await STRAW.lower()
 
-    clean_steps = get_pump_steps(CARBONATOR_MAX_VOLUME, 1, 0)
-    await pump(clean_steps, zero=True)
+    clean_steps = PUMP.get_steps(CARBONATOR.MAX_VOLUME, 1, 0)
+    await PUMP.pump(clean_steps, zero=True)
 
-    await straw_up()
+    await STRAW.up()
 
-    clear_steps = get_pump_steps(PUMP_PRIME_VOLUME, density, input_carbonation)
-    await pump(clear_steps, zero=True)
+    clear_steps = PUMP.get_steps(PUMP.PRIME_VOLUME, density, input_carbonation)
+    await PUMP.pump(clear_steps, zero=True)
 
-    carbonator_open()
+    CARBONATOR.open()
 
     save_order_safe()
 
@@ -499,7 +499,7 @@ async def check_cancel():
 
     if cancel_pour:
         cancel_pour = False
-        await straw_up()
+        await STRAW.up()
         return True
     return False
 
@@ -767,7 +767,7 @@ async def init(websocket, path):
                 elif msg['type'] == 'ingredient-square' and 'ingredient' in msg and 'square' in msg:
                     if users[msg['uuid']]['admin']:
                         print(f"{msg['ingredient']} square: {msg['square']}, {msg['uuid']}", flush=True)
-                        if get_coord(msg['square']):
+                        if ARM.get_coord(msg['square']):
                             ingredients[msg['ingredient']]['square'] = msg['square'].upper()
                             await broadcast_config()
                             save_ingredients_safe()
