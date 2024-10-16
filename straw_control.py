@@ -7,60 +7,60 @@ import pigpio
 
 pi = pigpio.pi()
 
-STRAW_A_PIN = 12
-STRAW_B_PIN = 16
-STRAW_LIMIT_PIN = 21
+A_PIN = 12
+B_PIN = 16
+LIMIT_PIN = 21
 
-STRAW_FREQ = 20
+FREQ = 20
 
-pi.set_mode(STRAW_A_PIN, pigpio.OUTPUT)
-pi.set_mode(STRAW_B_PIN, pigpio.OUTPUT)
-pi.set_PWM_frequency(STRAW_A_PIN, STRAW_FREQ)
-pi.set_PWM_frequency(STRAW_B_PIN, STRAW_FREQ)
-pi.write(STRAW_A_PIN, 0)
-pi.write(STRAW_B_PIN, 0)
+pi.set_mode(A_PIN, pigpio.OUTPUT)
+pi.set_mode(B_PIN, pigpio.OUTPUT)
+pi.set_PWM_frequency(A_PIN, FREQ)
+pi.set_PWM_frequency(B_PIN, FREQ)
+pi.write(A_PIN, 0)
+pi.write(B_PIN, 0)
 
-pi.set_mode(STRAW_LIMIT_PIN, pigpio.INPUT)
-pi.set_pull_up_down(STRAW_LIMIT_PIN, pigpio.PUD_UP)
+pi.set_mode(LIMIT_PIN, pigpio.INPUT)
+pi.set_pull_up_down(LIMIT_PIN, pigpio.PUD_UP)
 
 
-async def straw_up():
+async def up():
     print(f'straw up')
-    pi.write(STRAW_A_PIN, 0)
-    pi.set_PWM_dutycycle(STRAW_B_PIN, 255)
+    pi.write(A_PIN, 0)
+    pi.set_PWM_dutycycle(B_PIN, 255)
     start_time = time.time()
-    while pi.read(STRAW_LIMIT_PIN) == 1:
+    while pi.read(LIMIT_PIN) == 1:
         if time.time() - start_time > 5:
             break
         await asyncio.sleep(0.1)
-    pi.write(STRAW_B_PIN, 0)
+    pi.write(B_PIN, 0)
     await asyncio.sleep(0.2)
-    pi.set_PWM_dutycycle(STRAW_B_PIN, 120)
+    pi.set_PWM_dutycycle(B_PIN, 120)
     await asyncio.sleep(0.3)
-    pi.write(STRAW_B_PIN, 0)
+    pi.write(B_PIN, 0)
 
 
-async def straw_drive():
+async def drive():
     print(f'straw drive')
-    pi.write(STRAW_B_PIN, 0)
-    pi.set_PWM_dutycycle(STRAW_A_PIN, 100)
+    pi.write(B_PIN, 0)
+    pi.set_PWM_dutycycle(A_PIN, 100)
     await asyncio.sleep(2.5)
-    pi.set_PWM_dutycycle(STRAW_A_PIN, 255)
+    pi.set_PWM_dutycycle(A_PIN, 255)
     await asyncio.sleep(4)
-    pi.write(STRAW_A_PIN, 0)
+    pi.write(A_PIN, 0)
 
 
-async def straw_lower():
+async def lower():
     print(f'straw lower')
-    pi.write(STRAW_B_PIN, 0)
-    pi.set_PWM_dutycycle(STRAW_A_PIN, 120)
+    pi.write(B_PIN, 0)
+    pi.set_PWM_dutycycle(A_PIN, 120)
     await asyncio.sleep(4)
-    pi.write(STRAW_A_PIN, 0) 
+    pi.write(A_PIN, 0) 
 
 
-def straw_disable():
-    pi.write(STRAW_A_PIN, 0)
-    pi.write(STRAW_B_PIN, 0)
+def disable():
+    pi.write(A_PIN, 0)
+    pi.write(B_PIN, 0)
 
 
 if __name__ == "__main__":
@@ -68,7 +68,7 @@ if __name__ == "__main__":
 
     def stop():
         print(time.time() - start_time)
-        straw_disable()
+        disable()
         pi.stop()
 
     def signal_handler(sig, frame):
@@ -84,11 +84,11 @@ if __name__ == "__main__":
         global start_time
         start_time = time.time()
         if command == 0:
-            await straw_up()
+            await up()
         elif command == 1:
-            await straw_drive()
+            await drive()
         elif command == 2:
-            await straw_lower()
+            await lower()
 
         stop()
 
