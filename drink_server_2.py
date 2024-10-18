@@ -18,12 +18,16 @@ import arm_control as ARM
 import straw_control as STRAW
 import pump_control as PUMP
 import carbonator_control as CARBONATOR
+import led_control as LED
+import ultrasonic_control as ULTRASONIC
 
 
 STRAW.disable()
 ARM.disable()
 PUMP.disable()
-CARBONATOR.reset()
+CARBONATOR.disable()
+LED.disable()
+
 
 class State(Enum):
     UNWATCHED = 0
@@ -195,10 +199,6 @@ async def set_state(new_state):
 
 ####################################
 
-RED_PIN = 9
-GREEN_PIN = 10
-BLUE_PIN = 11
-
 rgb_state = [0] * len(State)
 rgb_state[State.UNWATCHED.value] = [0,0,0]
 rgb_state[State.STANDBY.value] = [64,64,64]
@@ -214,12 +214,11 @@ async def light():
 
     while True:
         index = state.value
-        red = rgb_state[index][0]
-        green = rgb_state[index][1]
-        blue = rgb_state[index][2]
-        
-        await asyncio.sleep(0.25)
 
+        LED.set(rgb_state[index], 1)
+        await asyncio.sleep(0.25)
+        LED.set(rgb_state[index], 0.3)
+        await asyncio.sleep(0.25)
 
 #######################################
 
@@ -232,7 +231,8 @@ def signal_handler(sig, frame):
         STRAW.disable()
         ARM.disable()
         PUMP.disable()
-        CARBONATOR.reset()
+        CARBONATOR.disable()
+        LED.disable()
         pi.stop()
 
     # tracking.DB.backup_db()
@@ -419,7 +419,7 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
             if volume > CARBONATOR.MAX_VOLUME:
                 print(f'carbonated ingredient too large: {volume}')
                 break
-            CARBONATOR.close()
+            CARBONATOR.catch()
         
         if await check_cancel(): break
         dirty = True
@@ -455,12 +455,15 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
         await PUMP.pump(PUMP.TIP_CLEAR, zero=True)
 
         if carbonation > 0:
-            CARBONATOR.pressurize()
+            CARBONATOR.carbonate()
             CARBONATOR.open()
 
     if not dirty: return
     
     await set_state(State.FINISHED)
+
+    await ULTRASONIC.removal()
+
     cancel_pour = False
     queue[0] = "cleaning"
     await set_state(State.CLEANING)
@@ -468,7 +471,7 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
     # cleaning inside and outside
     await ARM.move_square(ingredients['dunk water']["square"])
 
-    CARBONATOR.close()
+    CARBONATOR.catch()
 
     await STRAW.lower()
 
@@ -853,7 +856,7 @@ async def start_async():
     start_server = await websockets.serve(init, "0.0.0.0", 8765)
     # ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     # start_server = await websockets.serve(init, "0.0.0.0", 1235, ssl=ssl_context)
-    # asyncio.create_task(light())
+    asyncio.create_task(light())
     asyncio.create_task(sleep_timer())
     await start_server.wait_closed()
 
