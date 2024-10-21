@@ -17,9 +17,9 @@ VENT_TIME = 5
 DRAIN_TIME = 8
 
 CO2_CLOSE_PIN = 11
-VENT_CLOSE_PIN = 10
+VENT_CLOSE_PIN = 9
 TOP_CLOSE_PIN = 4
-BOTTOM_CLOSE_PIN = 9
+BOTTOM_CLOSE_PIN = 10
 PUMP_PIN = 26
 
 MAX_VOLUME = 200
@@ -55,10 +55,10 @@ async def carbonate():
     print('carbonator open CO2')
     pi.write(CO2_CLOSE_PIN, 0)
     await asyncio.sleep(PRESSURIZE_TIME)
-    pi.write(PUMP_PIN, 1)
+    pi.write(PUMP_PIN, 0)
     await asyncio.sleep(PUMP_TIME)
     print('carbonator close CO2')
-    pi.write(PUMP_PIN, 0)
+    pi.write(PUMP_PIN, 1)
     pi.write(CO2_CLOSE_PIN, 1)
     await asyncio.sleep(0.1)
     print('carbonator open vent')
@@ -67,7 +67,7 @@ async def carbonate():
 
 
 async def vent():
-    pi.write(PUMP_PIN, 0)
+    pi.write(PUMP_PIN, 1)
     pi.write(CO2_CLOSE_PIN, 1)
     await asyncio.sleep(0.1)
     print('carbonator open vent')
@@ -91,7 +91,7 @@ def disable():
     pi.write(VENT_CLOSE_PIN, 1)
     pi.write(TOP_CLOSE_PIN, 0)
     pi.write(BOTTOM_CLOSE_PIN, 0)
-    pi.write(PUMP_PIN, 0)
+    pi.write(PUMP_PIN, 1)
 
 
 if __name__ == "__main__":
@@ -125,9 +125,9 @@ if __name__ == "__main__":
             input()
             pi.write(CO2_CLOSE_PIN, 1)
         if args.pump:
-            pi.write(PUMP_PIN, 1)
-            input()
             pi.write(PUMP_PIN, 0)
+            input()
+            pi.write(PUMP_PIN, 1)
         if args.disable:
             disable()
         if args.catch:
