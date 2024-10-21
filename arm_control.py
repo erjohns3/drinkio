@@ -26,9 +26,9 @@ joints_limit = [0.4727, 6.2204]
 joints_min = [0.1*math.pi, 0.1*math.pi]
 joints_max = [1.9*math.pi, 1.9*math.pi]
 
-joint_enable_pins = [17, 5]
-joint_dir_pins = [27, 6]
-joint_pul_pins = [22, 13]
+joint_enable_pins = [23, 5]
+joint_dir_pins = [24, 6]
+joint_pul_pins = [25, 13]
 
 joint_limit_pins = [19, 20]
 

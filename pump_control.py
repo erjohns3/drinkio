@@ -15,9 +15,9 @@ pi = pigpio.pi()
 i2c = board.I2C()
 mpr = adafruit_mprls.MPRLS(i2c, psi_min=0, psi_max=25)
 
-ENABLE_PIN = 23
-DIR_PIN = 24
-PULSE_PIN = 25
+ENABLE_PIN = 17
+DIR_PIN = 27
+PULSE_PIN = 22
 
 MICRO_STEP = 16
 PRIME_VOLUME = 50
