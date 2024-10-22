@@ -125,7 +125,7 @@ async def pump(steps, frequency=1000, zero=False):
     if zero:
         steps = round(steps - ((steps + offset) % (math.copysign(200, steps)*-1)))
 
-    step_group = math.ceil(abs(steps) / 65000)
+    step_group = math.floor(abs(steps) / 65000) + 1
     step_rounds = round(steps / step_group)
     steps = step_rounds * step_group
 
@@ -139,9 +139,9 @@ async def pump(steps, frequency=1000, zero=False):
     pulses = []
 
     if steps >= 0:
-        pulses.append(pigpio.pulse(1<<DIR_PIN, 0, 1000))
-    else:
         pulses.append(pigpio.pulse(0, 1<<DIR_PIN, 1000))
+    else:
+        pulses.append(pigpio.pulse(1<<DIR_PIN, 0, 1000))
 
     pi.wave_add_generic(pulses)
     setup_wave = pi.wave_create()
@@ -222,6 +222,7 @@ if __name__ == "__main__":
     parser.add_argument('--density', type=float, default=1)
     parser.add_argument('--carbonation', type=float, default=0)
     parser.add_argument('--frequency', type=float, default=1000)
+    parser.add_argument('--disable', action='store_true')
     args = parser.parse_args()
 
     def signal_handler(sig, frame):
@@ -234,14 +235,14 @@ if __name__ == "__main__":
 
 
     async def start_async():
+        if args.disable:
+            disable()
+
         if args.volume:
             steps = get_steps(args.volume, args.density, args.carbonation)
             await pump(steps)
-        elif args.steps != None:
-            steps = args.steps
-            if steps == 0:
-                disable()
-                return
-            await pump(steps, frequency=args.frequency)
+
+        if args.steps != None:
+            await pump(args.steps, frequency=args.frequency)
 
     asyncio.run(start_async())

@@ -24,8 +24,8 @@ pi.set_mode(LIMIT_PIN, pigpio.INPUT)
 pi.set_pull_up_down(LIMIT_PIN, pigpio.PUD_UP)
 
 
-async def up():
-    print(f'straw up')
+async def lift():
+    print(f'straw lift')
     pi.write(A_PIN, 0)
     pi.set_PWM_dutycycle(B_PIN, 255)
     start_time = time.time()
@@ -40,8 +40,8 @@ async def up():
     pi.write(B_PIN, 0)
 
 
-async def drive():
-    print(f'straw drive')
+async def inject():
+    print(f'straw inject')
     pi.write(B_PIN, 0)
     pi.set_PWM_dutycycle(A_PIN, 100)
     await asyncio.sleep(2.5)
@@ -50,8 +50,8 @@ async def drive():
     pi.write(A_PIN, 0)
 
 
-async def lower():
-    print(f'straw lower')
+async def dip():
+    print(f'straw dip')
     pi.write(B_PIN, 0)
     pi.set_PWM_dutycycle(A_PIN, 120)
     await asyncio.sleep(4)
@@ -64,7 +64,15 @@ def disable():
 
 
 if __name__ == "__main__":
+    import argparse
     import signal
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--lift', default=False, action='store_true')
+    parser.add_argument('--dip', default=False, action='store_true')
+    parser.add_argument('--inject', default=False, action='store_true')
+    parser.add_argument('--disable', default=False, action='store_true')
+    args = parser.parse_args()
 
     def stop():
         print(time.time() - start_time)
@@ -77,18 +85,22 @@ if __name__ == "__main__":
         sys.exit(0)
 
     signal.signal(signal.SIGINT, signal_handler)
-
-    command = int(sys.argv[1])
     
     async def start_async():
         global start_time
         start_time = time.time()
-        if command == 0:
-            await up()
-        elif command == 1:
-            await drive()
-        elif command == 2:
-            await lower()
+
+        if args.lift:
+            await lift()
+
+        if args.dip:
+            await dip()
+
+        if args.inject:
+            await inject()
+
+        if args.disable:
+            disable()
 
         stop()
 

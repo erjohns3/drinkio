@@ -81,7 +81,7 @@ async def sleep_timer():
     while True:
         sleep_time += 1
         if sleep_time == 5:
-            STRAW.up()
+            STRAW.lift()
         if sleep_time == SLEEP_TIMEOUT:
             ARM.disable()
             PUMP.disable()
@@ -378,13 +378,13 @@ cancel_pour = False
 # bot.run(secret_keys.DISCORD_HOUSE_BOT_TOKEN)
 
 
-async def pour_cycle(uuid, drink_name, ingredient_list):
+async def pour_cycle(uuid, drink_name, recipe):
     global cancel_pour, ingredients
 
     curr_order['uuid'] = uuid
     curr_order['num'] += 1
     curr_order['drink'] = drink_name
-    curr_order['ingredients'] = ingredient_list
+    curr_order['ingredients'] = recipe
 
     dirty = False
     total_volume = 0
@@ -393,15 +393,15 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
 
     await wake()
 
-    await STRAW.up()
+    await STRAW.lift()
 
     await PUMP.pump(-PUMP.TIP_CLEAR, zero=True)
     await PUMP.pump(PUMP.TIP_CLEAR, zero=True)
 
-    for ingredient in ingredient_list:
+    for ingredient in recipe:
         if await check_cancel(): return
 
-        volume = get_ml(ingredient_list[ingredient])
+        volume = PUMP.get_ml(recipe[ingredient])
         density = ingredients[ingredient]["density"]
         carbonation = ingredients[ingredient]["carbonation"]
         input_carbonation = ingredients[ingredient]["input_carbonation"]
@@ -423,14 +423,14 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
         
         if await check_cancel(): break
         dirty = True
-        await STRAW.drive()
+        await STRAW.inject()
 
         if await check_cancel(): break
         steps = PUMP.get_steps(volume, density, input_carbonation)
         pressure = await PUMP.pump(steps)
         print(f'pressure: {pressure}')
 
-        await STRAW.up()
+        await STRAW.lift()
 
         if pressure >= PRESSURE_EMPTY and volume >= 14.5:
             print(f"ingredient empty", flush=True)
@@ -449,8 +449,8 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
         await PUMP.pump(clear_steps, zero=True)
 
         if await check_cancel(): break
-        await STRAW.lower()
-        await STRAW.up()
+        await STRAW.dip()
+        await STRAW.lift()
         await PUMP.pump(-PUMP.TIP_CLEAR, zero=True)
         await PUMP.pump(PUMP.TIP_CLEAR, zero=True)
 
@@ -473,12 +473,12 @@ async def pour_cycle(uuid, drink_name, ingredient_list):
 
     CARBONATOR.catch()
 
-    await STRAW.lower()
+    await STRAW.dip()
 
     clean_steps = PUMP.get_steps(CARBONATOR.MAX_VOLUME, 1, 0)
     await PUMP.pump(clean_steps, zero=True)
 
-    await STRAW.up()
+    await STRAW.lift()
 
     clear_steps = PUMP.get_steps(PUMP.PRIME_VOLUME, density, input_carbonation)
     await PUMP.pump(clear_steps, zero=True)
@@ -502,7 +502,7 @@ async def check_cancel():
 
     if cancel_pour:
         cancel_pour = False
-        await STRAW.up()
+        await STRAW.lift()
         return True
     return False
 
