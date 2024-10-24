@@ -22,7 +22,8 @@ function visibility() {
 function socketInit() {
     console.log("socket init");
 
-    socket = new WebSocket("ws://" + location.hostname + ":8765");
+    socket = new WebSocket("wss://" + location.hostname + ":8765");
+    console.log("wss://" + location.hostname + ":8765");
 
     socket.onopen = function () {
         console.log("socket open");
@@ -36,8 +37,6 @@ function socketInit() {
 
         document.onvisibilitychange = visibility;
         visibility();
-
-        socketAttempts = 0;
 
         if (!socketConnected) {
             socketConnected = true;
@@ -62,7 +61,7 @@ function socketInit() {
                 socketInit();
             }
         }, delay);
-
+        
         socketAttempts++;
     }
 
@@ -76,6 +75,7 @@ function socketInit() {
         let msg = JSON.parse(event.data);
         console.log(msg);
         if (msg.type == 'config') {
+            socketAttempts = 0;
 
             drinks = msg.drinks;
             ingredients = msg.ingredients;
@@ -283,6 +283,7 @@ class DrinkItem extends HTMLElement {
 
         this.empty = false;
         this.page = page;
+        this.carbonation = 0;
 
         this.nameElem = this.querySelector(".drink-name");
         this.nameElem.textContent = this.name;
@@ -323,8 +324,17 @@ class DrinkItem extends HTMLElement {
 
     updateIngredients() {
         let ingredientSummary = "";
+        let volume = 0;
+        let co2 = 0;
         for (let ingredient in this.ingredients) {
             ingredientSummary += ingredient + ", "
+            volume += this.ingredients[ingredient];
+            co2 += ingredients[ingredient].carbonation * this.ingredients[ingredient];
+        }
+        if(volume != 0){
+            this.carbonation = co2 / volume;
+        }else{
+            this.carbonation = 0;
         }
 
         if (ingredientSummary != this.ingredientSummary) {
@@ -338,6 +348,8 @@ class DrinkItem extends HTMLElement {
 
         detailElems[this.page].alcoholSlider.value = 1;
         detailElems[this.page].nonalcoholSlider.value = 1;
+        console.log(this.carbonation);
+        detailElems[this.page].carbonationSlider.value = Math.round(this.carbonation * 10) * 10;
         detailElems[this.page].updateBody();
         detailElems[this.page].updateEmpty();
 
@@ -376,6 +388,7 @@ class DrinkDetail extends HTMLElement {
         this.expanded = false;
         this.empty = false;
         this.same = false;
+        this.carbonation = 0;
 
         this.page = this.getAttribute('page');
         
@@ -438,22 +451,29 @@ class DrinkDetail extends HTMLElement {
         }
 
         this.volume = this.querySelector('.volume-label');
-        this.alcohol = this.querySelector('.alcohol-label');
+        this.drinks = this.querySelector('.drinks-label');
         this.abv = this.querySelector('.abv-label');
 
-        this.alcoholMult = this.querySelector('.alcohol-mult');
+        this.alcoholLabel = this.querySelector('.alcohol-label');
         this.alcoholSlider = this.querySelector('.alcohol-slider');
         this.alcoholSlider.oninput = this.updateBody.bind(this);
         this.alcoholSlider.addEventListener('touchstart', this.sliderStart, { passive: true });
         this.alcoholSlider.addEventListener('touchend', this.sliderStop, { passive: true });
         this.alcoholSlider.addEventListener('touchcancel', this.sliderStop, { passive: true });
 
-        this.nonalcoholMult = this.querySelector('.nonalcohol-mult');
+        this.nonalcoholLabel = this.querySelector('.nonalcohol-label');
         this.nonalcoholSlider = this.querySelector('.nonalcohol-slider');
         this.nonalcoholSlider.oninput = this.updateBody.bind(this);
         this.nonalcoholSlider.addEventListener('touchstart', this.sliderStart, { passive: true });
         this.nonalcoholSlider.addEventListener('touchend', this.sliderStop, { passive: true });
         this.nonalcoholSlider.addEventListener('touchcancel', this.sliderStop, { passive: true });
+
+        this.carbonationLabel = this.querySelector('.carbonation-label');
+        this.carbonationSlider = this.querySelector('.carbonation-slider');
+        this.carbonationSlider.oninput = this.updateBody.bind(this);
+        this.carbonationSlider.addEventListener('touchstart', this.sliderStart, { passive: true });
+        this.carbonationSlider.addEventListener('touchend', this.sliderStop, { passive: true });
+        this.carbonationSlider.addEventListener('touchcancel', this.sliderStop, { passive: true });
 
         this.tubButton = this.querySelector('.tub-button');
         this.basementButton = this.querySelector('.basement-button');
@@ -514,6 +534,7 @@ class DrinkDetail extends HTMLElement {
         for (let ingredient in this.ingredients) {
             queuedDrink.ingredients[ingredient] = this.ingredients[ingredient];
         }
+        queuedDrink.carbonation = this.carbonation;
         queuedDrink.outlet = outlet;
         if (orderState >= 1) {
             statusDrink.textContent = queuedDrink.name;
@@ -530,10 +551,14 @@ class DrinkDetail extends HTMLElement {
     updateInfo() {
         let alcoholMult = this.alcoholSlider.value;
         let nonalcoholMult = this.nonalcoholSlider.value;
+        this.carbonation = this.carbonationSlider.value;
         let totalVolume = 0;
         let alcoholVolume = 0;
         this.same = true;
         if (this.nameElem.value != queuedDrink.name) {
+            this.same = false;
+        }
+        if(this.carbonation != queuedDrink.carbonation){
             this.same = false;
         }
         let i = 0;
@@ -561,7 +586,7 @@ class DrinkDetail extends HTMLElement {
         }
 
         this.volume.textContent = "total: " + decimal(totalVolume, 2) + " oz";
-        if(totalVolume > 8.45){
+        if(totalVolume >= 7.5){
             this.volumeLimit = true;
             this.volume.style.color = 'red';
             this.volume.style.fontWeight = 'bold';
@@ -570,15 +595,16 @@ class DrinkDetail extends HTMLElement {
             this.volume.style.color = 'white';
             this.volume.style.fontWeight = 'normal';
         }
-        this.alcohol.textContent = "drinks: " + decimal(alcoholVolume / 0.6, 1);
+        this.drinks.textContent = "drinks: " + decimal(alcoholVolume / 0.6, 1);
         if (totalVolume > 0) {
             this.abv.textContent = "ABV: " + decimal(alcoholVolume * 100 / totalVolume, 1) + "%";
         } else {
             this.abv.textContent = "ABV: 0%";
         }
 
-        this.alcoholMult.textContent = "Alcohol: " + alcoholMult + "x";
-        this.nonalcoholMult.textContent = "Non-alcohol: " + nonalcoholMult + "x";
+        this.alcoholLabel.textContent = "Alcohol: " + alcoholMult + "x";
+        this.nonalcoholLabel.textContent = "Non-alcohol: " + nonalcoholMult + "x";
+        this.carbonationLabel.textContent = "Carbonation: " + this.carbonation + "%";
     }
 
     updateButtons() {
@@ -612,16 +638,18 @@ class DrinkDetail extends HTMLElement {
         if (this.empty) {
             return;
         }
-        if (orderState == 0) {
-            this.changeQueue(outlet);
-            this.addQueue();
-        }
-        else if (orderState == 1 || orderState == 2) {
-            if (this.same && queuedDrink.outlet == outlet) {
-                this.removeQueue();
-            } else {
+        if(!this.volumeLimit){
+            if (orderState == 0) {
                 this.changeQueue(outlet);
-                this.updateButtons();
+                this.addQueue();
+            }
+            else if (orderState == 1 || orderState == 2) {
+                if (this.same && queuedDrink.outlet == outlet) {
+                    this.removeQueue();
+                } else {
+                    this.changeQueue(outlet);
+                    this.updateButtons();
+                }
             }
         }
     }
@@ -785,6 +813,7 @@ function statusClick() {
             type: "pour",
             name: queuedDrink.name,
             ingredients: queuedDrink.ingredients,
+            carbonation: queuedDrink.carbonation,
             outlet: queuedDrink.outlet
         };
         socket.send(JSON.stringify(msg));
@@ -1092,7 +1121,8 @@ statusButton.onclick = statusClick;
 var queuedDrink = {
     name: "",
     ingredients: {},
-    outlet: ""
+    outlet: "",
+    carbonation: 0
 };
 
 var statusBaseAnimation = new Animation();

@@ -75,7 +75,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     def stop():
-        print(time.time() - start_time)
         disable()
         pi.stop()
 

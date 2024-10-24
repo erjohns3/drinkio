@@ -196,46 +196,15 @@ async def move(pos):
     
     print(f'shoulder: {shoulder}, elbow: {elbow}')
 
-    joints_next = [shoulder, elbow]
-
     pi.wave_clear()
+
+    joints_next = [shoulder, elbow]
 
     for motor in range(2):
         joint_diff = joints_next[motor] - joints_curr[motor]
         step_diff = int(joint_diff * joint_cal[motor])
         joints_curr[motor] += step_diff / joint_cal[motor]
-
-        pulses = []
-
-        pulses.append(pigpio.pulse(0, 1<<joint_enable_pins[motor], 10000))
-
-        if step_diff > 0:
-            pulses.append(pigpio.pulse(0, 1<<joint_dir_pins[motor], 10000))
-        else:
-            pulses.append(pigpio.pulse(1<<joint_dir_pins[motor], 0, 10000))
-
-        step_total = abs(step_diff)
-        step_slow = step_total / 2
-
-        vel = min_vel[motor]
-
-        for step in range(step_total):
-            delay = 1 / vel
-            pulses.append(pigpio.pulse(0, 1<<joint_pul_pins[motor], round(delay*500000)))
-            pulses.append(pigpio.pulse(1<<joint_pul_pins[motor], 0, round(delay*500000)))
-
-            if step < step_slow:
-                vel += max_acc[motor] * delay
-            elif step >= step_total - step_slow:
-                vel -= max_acc[motor] * delay
-
-            if vel > max_vel[motor]:
-                step_slow = step
-                vel = max_vel[motor]
-            elif vel < min_vel[motor]:
-                vel = min_vel[motor]
-
-        pi.wave_add_generic(pulses)
+        move_joint(0, step_diff)
 
     wave = pi.wave_create()
     pi.wave_send_once(wave)
@@ -244,6 +213,41 @@ async def move(pos):
         await asyncio.sleep(0.1)
 
     save_positions()
+
+
+async def move_joint(motor, steps):
+    pulses = []
+
+    pulses.append(pigpio.pulse(0, 1<<joint_enable_pins[motor], 10000))
+
+    if steps > 0:
+        pulses.append(pigpio.pulse(0, 1<<joint_dir_pins[motor], 10000))
+    else:
+        pulses.append(pigpio.pulse(1<<joint_dir_pins[motor], 0, 10000))
+
+    step_total = abs(steps)
+    step_slow = step_total / 2
+
+    vel = min_vel[motor]
+
+    for step in range(step_total):
+        delay = 1 / vel
+        pulses.append(pigpio.pulse(0, 1<<joint_pul_pins[motor], round(delay*500000)))
+        pulses.append(pigpio.pulse(1<<joint_pul_pins[motor], 0, round(delay*500000)))
+
+        if step < step_slow:
+            vel += max_acc[motor] * delay
+        elif step >= step_total - step_slow:
+            vel -= max_acc[motor] * delay
+
+        if vel > max_vel[motor]:
+            step_slow = step
+            vel = max_vel[motor]
+        elif vel < min_vel[motor]:
+            vel = min_vel[motor]
+
+    pi.wave_add_generic(pulses)
+
 
 
 async def move_square(square):
@@ -281,8 +285,12 @@ if __name__ == "__main__":
     import signal
 
     parser = argparse.ArgumentParser()
-    parser.add_argument('--nocal', action='store_true', default=False)
-    parser.add_argument('--pos', nargs="*")
+    parser.add_argument('--nocal', action='store_true')
+    parser.add_argument('--coord', type=float, nargs=2)
+    parser.add_argument('--square')
+    parser.add_argument('--shoulder', type=int)
+    parser.add_argument('--elbow', type=int)
+    parser.add_argument('--disable', action='store_true')
     args = parser.parse_args()
 
     def signal_handler(sig, frame):
@@ -299,11 +307,28 @@ if __name__ == "__main__":
 
         save_positions()
 
-        if len(args.pos) == 1:
-            if get_coord(args.pos[0]):
-                await move_square(args.pos[0])
-        elif len(args.pos) == 2:
-            await move([float(args.pos[0]), float(args.pos[1])])
+        if args.disable:
+            disable()
+
+        if args.shoulder != None:
+            await move_joint(0, args.shoulder)
+            wave = pi.wave_create()
+            pi.wave_send_once(wave)
+            while pi.wave_tx_busy():
+                await asyncio.sleep(0.1)
+
+        if args.elbow != None:
+            await move_joint(1, args.elbow)
+            wave = pi.wave_create()
+            pi.wave_send_once(wave)
+            while pi.wave_tx_busy():
+                await asyncio.sleep(0.1)
+
+        if args.square:
+            await move_square(args.square)
+
+        if args.coord:
+            await move(args.coord)
 
 
     asyncio.run(start_async())

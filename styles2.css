@@ -919,7 +919,7 @@ drink-item > .drink-name {
     white-space: nowrap;
 }
 
-.alcohol-label {
+.drinks-label {
     position: absolute;
     top: 35%;
     left: 10%;
@@ -943,9 +943,9 @@ drink-item > .drink-name {
     white-space: nowrap;
 }
 
-.alcohol-mult {
+.alcohol-label {
     position: absolute;
-    top: 50%;
+    top: 45%;
     left: 36%;
     width: 35%;
     height: 5%;
@@ -955,9 +955,21 @@ drink-item > .drink-name {
     white-space: nowrap;
 }
 
-.nonalcohol-mult {
+.nonalcohol-label {
     position: absolute;
-    top: 65%;
+    top: 57%;
+    left: 31%;
+    width: 45%;
+    height: 5%;
+    line-height: 140%;
+    font-size: 2.5vh;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.carbonation-label {
+    position: absolute;
+    top: 69%;
     left: 31%;
     width: 45%;
     height: 5%;
@@ -969,7 +981,7 @@ drink-item > .drink-name {
 
 .alcohol-slider {
     position: absolute;
-    top: 55%;
+    top: 50%;
     left: 5%;
     width: 90%;
     height: 4vh;
@@ -980,7 +992,18 @@ drink-item > .drink-name {
 
 .nonalcohol-slider {
     position: absolute;
-    top: 70%;
+    top: 62%;
+    left: 5%;
+    width: 90%;
+    height: 4vh;
+    appearance: none;
+    background-color: hsl(0deg 0% 100% / 5%);
+    border-radius: 2vh;
+}
+
+.carbonation-slider {
+    position: absolute;
+    top: 74%;
     left: 5%;
     width: 90%;
     height: 4vh;
