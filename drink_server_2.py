@@ -8,25 +8,27 @@ import pathlib
 import asyncio
 import websockets
 import http.server
+import ssl
+import os
 
 from enum import Enum
 import argparse
 import math
 from os import path
 
-import arm_control as ARM
-import straw_control as STRAW
-import pump_control as PUMP
-import carbonator_control as CARBONATOR
-import led_control as LED
-import ultrasonic_control as ULTRASONIC
+import arm_control as arm
+import straw_control as straw
+import pump_control as pump
+import carbonator_control as carbonator
+import led_control as led
+import ultrasonic_control as ultrasonic
 
 
-STRAW.disable()
-ARM.disable()
-PUMP.disable()
-CARBONATOR.disable()
-LED.disable()
+straw.disable()
+arm.disable()
+pump.disable()
+carbonator.disable()
+led.disable()
 
 
 class State(Enum):
@@ -38,7 +40,6 @@ class State(Enum):
     FINISHED = 5
     CLEANING = 6
 
-CUP_POS = [0,-19]
 
 DRINK_OZ = 0.6
 
@@ -81,12 +82,12 @@ async def sleep_timer():
     while True:
         sleep_time += 1
         if sleep_time == 5:
-            STRAW.lift()
+            straw.lift()
         if sleep_time == SLEEP_TIMEOUT:
-            ARM.disable()
-            PUMP.disable()
-            # clear_steps = PUMP.get_steps(PUMP.PRIME_VOLUME, 1, 0)
-            # await PUMP.pump(-clear_steps, frequency=50, zero=True)
+            arm.disable()
+            pump.disable()
+            # clear_steps = pump.get_steps(pump.PRIME_VOLUME, 1, 0)
+            # await pump.pump(-clear_steps, frequency=50, zero=True)
             # sleep_time += 1
         await asyncio.sleep(60)
 
@@ -96,8 +97,8 @@ async def wake():
     # while sleep_time == SLEEP_TIMEOUT:
     #     await asyncio.sleep(0.1)
     if sleep_time >= SLEEP_TIMEOUT:
-        await ARM.enable()
-        await PUMP.enable()
+        await arm.enable()
+        await pump.enable()
     sleep_time = 0
 
 
@@ -215,9 +216,9 @@ async def light():
     while True:
         index = state.value
 
-        LED.set(rgb_state[index], 1)
+        led.set(rgb_state[index], 1)
         await asyncio.sleep(0.25)
-        LED.set(rgb_state[index], 0.3)
+        led.set(rgb_state[index], 0.3)
         await asyncio.sleep(0.25)
 
 #######################################
@@ -228,11 +229,11 @@ def signal_handler(sig, frame):
     if pi is None:
         print('signal_handler skipped for testing', flush=True)
     else:
-        STRAW.disable()
-        ARM.disable()
-        PUMP.disable()
-        CARBONATOR.disable()
-        LED.disable()
+        straw.disable()
+        arm.disable()
+        pump.disable()
+        carbonator.disable()
+        led.disable()
         pi.stop()
 
     # tracking.DB.backup_db()
@@ -255,9 +256,18 @@ def load_config():
 
     with open(path.join(drink_io_folder, 'recipes.json'), 'r') as f:
         drinks = json.loads(f.read())
+        # volumes = []
+        # for drink in drinks:
+        #     volume = 0
+        #     for ingredient in drinks[drink]:
+        #         volume += drinks[drink][ingredient]
+        #     volumes.append((drink, volume))
+        # volumes = sorted(volumes, key=lambda x: x[1])
+        # for i in range(len(volumes)):
+        #     print(f'{volumes[i][0]}: {volumes[i][1]}')
 
-    with open(path.join(drink_io_folder, 'songs.json'), 'r') as f:
-        songs = json.loads(f.read())
+    # with open(path.join(drink_io_folder, 'songs.json'), 'r') as f:
+    #     songs = json.loads(f.read())
 
     with open(path.join(drink_io_folder, 'users.json'), 'r') as f:
         users = json.loads(f.read())
@@ -378,7 +388,7 @@ cancel_pour = False
 # bot.run(secret_keys.DISCORD_HOUSE_BOT_TOKEN)
 
 
-async def pour_cycle(uuid, drink_name, recipe):
+async def pour_cycle(uuid, drink_name, recipe, carbonation):
     global cancel_pour, ingredients
 
     curr_order['uuid'] = uuid
@@ -393,17 +403,19 @@ async def pour_cycle(uuid, drink_name, recipe):
 
     await wake()
 
-    await STRAW.lift()
+    await straw.lift()
 
-    await PUMP.pump(-PUMP.TIP_CLEAR, zero=True)
-    await PUMP.pump(PUMP.TIP_CLEAR, zero=True)
+    await pump.pump(-pump.TIP_CLEAR, zero=True)
+    await pump.pump(pump.TIP_CLEAR, zero=True)
+
+    # if carbonation > 0:
+    carbonator.catch()
 
     for ingredient in recipe:
         if await check_cancel(): return
 
-        volume = PUMP.get_ml(recipe[ingredient])
+        volume = pump.get_ml(recipe[ingredient])
         density = ingredients[ingredient]["density"]
-        carbonation = ingredients[ingredient]["carbonation"]
         input_carbonation = ingredients[ingredient]["input_carbonation"]
 
         print(f'Ingredient: {ingredient}, Square: {ingredients[ingredient]["square"]}, Volume(ml): {volume}')
@@ -413,24 +425,18 @@ async def pour_cycle(uuid, drink_name, recipe):
         total_volume += volume
 
         if await check_cancel(): break
-        await ARM.move_square(ingredients[ingredient]["square"])
-
-        if carbonation > 0:
-            if volume > CARBONATOR.MAX_VOLUME:
-                print(f'carbonated ingredient too large: {volume}')
-                break
-            CARBONATOR.catch()
+        await arm.move_square(ingredients[ingredient]["square"])
         
         if await check_cancel(): break
         dirty = True
-        await STRAW.inject()
+        await straw.inject()
 
         if await check_cancel(): break
-        steps = PUMP.get_steps(volume, density, input_carbonation)
-        pressure = await PUMP.pump(steps)
+        steps = pump.get_steps(volume, density, input_carbonation)
+        pressure = await pump.pump(steps)
         print(f'pressure: {pressure}')
 
-        await STRAW.lift()
+        await straw.lift()
 
         if pressure >= PRESSURE_EMPTY and volume >= 14.5:
             print(f"ingredient empty", flush=True)
@@ -442,48 +448,49 @@ async def pour_cycle(uuid, drink_name, recipe):
         # cleaning outside
         # move over bucket first because of dripping when pumping
         if await check_cancel(): break
-        await ARM.move_square(ingredients['water']["square"])
+        await arm.move_square(ingredients['water']["square"])
 
         if await check_cancel(): break
-        clear_steps = PUMP.get_steps(PUMP.PRIME_VOLUME, density, input_carbonation)
-        await PUMP.pump(clear_steps, zero=True)
+        clear_steps = pump.get_steps(pump.PRIME_VOLUME, density, input_carbonation)
+        await pump.pump(clear_steps, zero=True)
 
         if await check_cancel(): break
-        await STRAW.dip()
-        await STRAW.lift()
-        await PUMP.pump(-PUMP.TIP_CLEAR, zero=True)
-        await PUMP.pump(PUMP.TIP_CLEAR, zero=True)
+        await straw.dip()
+        await straw.lift()
+        await pump.pump(-pump.TIP_CLEAR, zero=True)
+        await pump.pump(pump.TIP_CLEAR, zero=True)
 
-        if carbonation > 0:
-            CARBONATOR.carbonate()
-            CARBONATOR.open()
+
+    if carbonation > 0:
+        carbonator.carbonate(carbonation)
+    carbonator.open()
 
     if not dirty: return
     
     await set_state(State.FINISHED)
 
-    await ULTRASONIC.removal()
+    await ultrasonic.removal()
 
     cancel_pour = False
     queue[0] = "cleaning"
     await set_state(State.CLEANING)
 
     # cleaning inside and outside
-    await ARM.move_square(ingredients['dunk water']["square"])
+    await arm.move_square(ingredients['dunk water']["square"])
 
-    CARBONATOR.catch()
+    carbonator.catch()
 
-    await STRAW.dip()
+    await straw.dip()
 
-    clean_steps = PUMP.get_steps(CARBONATOR.MAX_VOLUME, 1, 0)
-    await PUMP.pump(clean_steps, zero=True)
+    clean_steps = pump.get_steps(carbonator.MAX_VOLUME, 1, 0)
+    await pump.pump(clean_steps, zero=True)
 
-    await STRAW.lift()
+    await straw.lift()
 
-    clear_steps = PUMP.get_steps(PUMP.PRIME_VOLUME, density, input_carbonation)
-    await PUMP.pump(clear_steps, zero=True)
+    clear_steps = pump.get_steps(pump.PRIME_VOLUME, density, input_carbonation)
+    await pump.pump(clear_steps, zero=True)
 
-    CARBONATOR.open()
+    carbonator.open()
 
     save_order_safe()
 
@@ -502,37 +509,37 @@ async def check_cancel():
 
     if cancel_pour:
         cancel_pour = False
-        await STRAW.lift()
+        await straw.lift()
         return True
     return False
 
 
 #################################################
 
-class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
-    def end_headers(self):
-        self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
-        self.send_header("Pragma", "no-cache")
-        self.send_header("Expires", "0")
-        http.server.SimpleHTTPRequestHandler.end_headers(self)
+# class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
+#     def end_headers(self):
+#         self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+#         self.send_header("Pragma", "no-cache")
+#         self.send_header("Expires", "0")
+#         http.server.SimpleHTTPRequestHandler.end_headers(self)
         
 
 PORT = 8080
-import traceback
-try:
-    import socket
-    info = socket.gethostbyname_ex(socket.gethostname())
-    print(info)
-    local_ip = info[2][0]
-    # local_ip = socket.gethostbyname(socket.gethostname())
-except:
-    local_ip = 'cant_resolve_hostbyname'
-    print(traceback.format_exc())
 
-Handler = http.server.SimpleHTTPRequestHandler
-def http_server(testing=False):
-    httpd = http.server.ThreadingHTTPServer(("", PORT), Handler)
-    print(f'http://{local_ip}:{PORT}', flush=True)
+def http_server():
+    this_file_directory = pathlib.Path(__file__).parent.resolve().absolute()
+    print(f'Serving from {this_file_directory}')
+    # class CustomHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
+    #     def translate_path(self, path):
+
+    #         original_path_transformation = super().translate_path(path)
+    #         print('path', path, 'original', original_path_transformation)
+    #         return os.path.join(str(this_file_directory), original_path_transformation.lstrip("/"))
+    print('http server')
+    # httpd = http.server.ThreadingHTTPServer(('', PORT), CustomHTTPRequestHandler)
+    httpd = http.server.ThreadingHTTPServer(('', PORT), http.server.SimpleHTTPRequestHandler)
+    httpd.socket = ssl.wrap_socket(httpd.socket, certfile='cert.pem', keyfile='key.pem', server_side=True)
+    print('serving')
     httpd.serve_forever()
 
 
@@ -659,10 +666,19 @@ async def unwatched():
 
 #################################################
 
-
+ONLY_WIFI_REQUESTS = True
 async def init(websocket, path):
     global state, queue, ready_timer, cancel_pour, ingredients, watchers
     
+    # headers = websocket.request_headers
+    # for key, value in headers.items():
+    #     print(f'    {key:<25} - {value}')
+
+    # origin = headers.get('Origin', '')
+    # if ONLY_WIFI_REQUESTS and websocket.remote_address[0] == '192.168.86.1':
+    #     print(f'ONLY_WIFI_REQUESTS is enabled and websocket IP comes from NAT, not serving')
+    #     return 
+
     connection_list.append({'socket': websocket, 'uuid': False, 'watching': False})
     print("init - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
     
@@ -670,6 +686,8 @@ async def init(websocket, path):
         try:
             msg_string = await websocket.recv()
         except:
+
+
             print("socket recv FAILED - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
             i=0
             while i < len(connection_list):
@@ -770,7 +788,7 @@ async def init(websocket, path):
                 elif msg['type'] == 'ingredient-square' and 'ingredient' in msg and 'square' in msg:
                     if users[msg['uuid']]['admin']:
                         print(f"{msg['ingredient']} square: {msg['square']}, {msg['uuid']}", flush=True)
-                        if ARM.get_coord(msg['square']):
+                        if arm.get_coord(msg['square']):
                             ingredients[msg['ingredient']]['square'] = msg['square'].upper()
                             await broadcast_config()
                             save_ingredients_safe()
@@ -830,7 +848,7 @@ async def init(websocket, path):
                         if full:
                             # tracking.DB.record_pour(msg['uuid'], msg['name'], msg['ingredients'])
                             add_drink(msg['uuid'], alcohol)
-                            asyncio.create_task(pour_cycle(msg['uuid'], msg['name'], msg['ingredients']))
+                            asyncio.create_task(pour_cycle(msg['uuid'], msg['name'], msg['ingredients'], msg['carbonation']/100))
                             await send_user(websocket, msg['uuid'])
 
                 elif msg['type'] == "cancel":
@@ -843,19 +861,15 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--testing', action='store_true', default=False)
 args = parser.parse_args()
 
-http_thread = threading.Thread(target=http_server, args=[args.testing], daemon=True)
-http_thread.start()
-# allows prints from http_server to finish to not mess up terminal output
+threading.Thread(target=http_server, daemon=True).start()
 
 loop = asyncio.new_event_loop()
 asyncio.set_event_loop(loop)
 
-
-import ssl
 async def start_async():
-    start_server = await websockets.serve(init, "0.0.0.0", 8765)
-    # ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    # start_server = await websockets.serve(init, "0.0.0.0", 1235, ssl=ssl_context)
+    ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ssl_context.load_cert_chain(certfile='cert.pem', keyfile='key.pem')
+    start_server = await websockets.serve(init, "0.0.0.0", 8765, ssl=ssl_context)
     asyncio.create_task(light())
     asyncio.create_task(sleep_timer())
     await start_server.wait_closed()

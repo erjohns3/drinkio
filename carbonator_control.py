@@ -12,7 +12,7 @@ pi = pigpio.pi()
 
 BALL_VALVE_TIME = 5
 PRESSURIZE_TIME = 5
-PUMP_TIME = 30
+PUMP_TIME = 40
 VENT_TIME = 3
 DRAIN_TIME = 12
 
@@ -22,7 +22,7 @@ TOP_CLOSE_PIN = 4
 BOTTOM_CLOSE_PIN = 10
 PUMP_PIN = 26
 
-MAX_VOLUME = 200
+MAX_VOLUME = 225
 
 pi.set_mode(CO2_CLOSE_PIN, pigpio.OUTPUT)
 pi.set_mode(VENT_CLOSE_PIN, pigpio.OUTPUT)
@@ -46,7 +46,7 @@ async def seal():
     await asyncio.sleep(BALL_VALVE_TIME)
 
 
-async def carbonate():
+async def carbonate(amount = 1):
     print('carbonator close top')
     pi.write(TOP_CLOSE_PIN, 1)
     print('carbonator close vent')
@@ -56,11 +56,11 @@ async def carbonate():
     pi.write(CO2_CLOSE_PIN, 0)
     await asyncio.sleep(PRESSURIZE_TIME)
     pi.write(PUMP_PIN, 0)
-    await asyncio.sleep(PUMP_TIME)
+    await asyncio.sleep(PUMP_TIME * amount)
     print('carbonator close CO2')
     pi.write(PUMP_PIN, 1)
     pi.write(CO2_CLOSE_PIN, 1)
-    await asyncio.sleep(0.1)
+    await asyncio.sleep(0.5)
     print('carbonator open vent')
     pi.write(VENT_CLOSE_PIN, 0)
     await asyncio.sleep(VENT_TIME)
@@ -104,7 +104,7 @@ if __name__ == "__main__":
     parser.add_argument('--disable', default=False, action='store_true')
     parser.add_argument('--catch', default=False, action='store_true')
     parser.add_argument('--seal', default=False, action='store_true')
-    parser.add_argument('--carbonate', default=False, action='store_true')
+    parser.add_argument('--carbonate', type=float)
     parser.add_argument('--vent', default=False, action='store_true')
     parser.add_argument('--open', default=False, action='store_true')
     args = parser.parse_args()
@@ -134,8 +134,8 @@ if __name__ == "__main__":
             await catch()
         if args.seal:
             await seal()
-        if args.carbonate:
-            await carbonate()
+        if args.carbonate != None:
+            await carbonate(args.carbonate)
         if args.vent:
             await vent()
         if args.open:

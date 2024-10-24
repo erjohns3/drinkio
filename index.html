@@ -15,7 +15,7 @@
     <link rel="icon" href="static/icon48.png">
     <link rel="apple-touch-icon" href="static/icon192.png">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@100&display=swap">
-    <link rel="stylesheet" href="styles2.css?v=30">
+    <link rel="stylesheet" href="styles2.css?v=31">
 </head>
 
 <body tabindex="-1">
@@ -39,13 +39,15 @@
             <div class="save-button">Save</div>
 
             <div class="volume-label">Volume: </div>
-            <div class="alcohol-label">Drinks: </div>
+            <div class="drinks-label">Drinks: </div>
             <div class="abv-label">ABV: </div>
 
-            <div class="alcohol-mult">Alcohol: </div>
+            <div class="alcohol-label">Alcohol: </div>
             <input class="alcohol-slider slider" type="range" min="0" max="2" step="0.25" defaultValue="1">
-            <div class="nonalcohol-mult">Non-alcohol: </div>
+            <div class="nonalcohol-label">Non-alcohol: </div>
             <input class="nonalcohol-slider slider" type="range" min="0" max="2" step="0.25" defaultValue="1">
+            <div class="carbonation-label">Carbonation: </div>
+            <input class="carbonation-slider slider" type="range" min="0" max="100" step="10" defaultValue="0">
 
             <div class="tub-button item-button">Pour Hot Tub</div>
             <div class="basement-button item-button">Pour Basement</div>
@@ -126,7 +128,7 @@
         <div id="status-button">Pour</div>
     </div>
 
-    <script src="main2.js"></script>
+    <script src="main2.js?v=32"></script>
 </body>
 
 </html>

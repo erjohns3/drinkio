@@ -1,9 +1,10 @@
 {
     "uuid": "dafc7610-1be4-ec20-b87-981de15019f8",
-    "num": 377,
-    "drink": "Water",
+    "num": 381,
+    "drink": "Eric Phone's Drink",
     "ingredients": {
-        "water": 6
+        "sprite": 1.5,
+        "gingerale": 1.5
     },
     "outlet": "basement"
 }

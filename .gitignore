@@ -4,3 +4,7 @@ pat
 .hypothesis
 secrets/
 *.pyc
+temp
+cert.pem
+key.pem
+
