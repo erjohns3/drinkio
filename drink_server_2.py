@@ -253,6 +253,7 @@ def load_config():
 
     with open(path.join(drink_io_folder, 'ingredients_2.json'), 'r') as f:
         ingredients = json.loads(f.read())
+        ingredients = dict(sorted(ingredients.items()))
 
     with open(path.join(drink_io_folder, 'recipes.json'), 'r') as f:
         drinks = json.loads(f.read())
