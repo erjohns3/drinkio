@@ -261,7 +261,6 @@
         "lime juice": 0.5,
         "triple sec": 1,
         "aperol": 0.5
-        
     },
     "dinks drink": {
         "cranberry juice": 1,
@@ -277,5 +276,11 @@
     },
     "Water": {
         "water": 3
+    },
+    "dinks drink 2": {
+        "cranberry juice": 1.6,
+        "lime juice": 0.5,
+        "triple sec": 0.5,
+        "vodka": 1.4
     }
 }

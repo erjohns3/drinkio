@@ -771,7 +771,7 @@ async def init(websocket, path):
 
                 if msg['type'] == "save" and 'name' in msg and 'ingredients' in msg:
                     name = msg['name']
-                    if name not in drinks:
+                    if name not in drinks or users[msg['uuid']]['admin']:
                         drinks[name] = msg['ingredients']
                         await broadcast_config()
                         save_drinks_safe()
