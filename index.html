@@ -5,17 +5,17 @@
     <meta charset="UTF-8"/>
     <meta name="viewport"
         content="height=device-height, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="theme-color" content="#006655" />
+    <meta name="theme-color" content="#000000" />
     <meta name="description" content="Have a robot make you a drink"/>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
     <meta http-equiv="Pragma" content="no-cache"/>
     <meta http-equiv="Expires" content="0"/>
     <title>Drink Maker</title>
-    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="manifest" href="drink-manifest.webmanifest">
     <link rel="icon" href="static/icon48.png">
     <link rel="apple-touch-icon" href="static/icon192.png">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@100&display=swap">
-    <link rel="stylesheet" href="styles2.css?v=31">
+    <link rel="stylesheet" href="styles2.css?v=35">
 </head>
 
 <body tabindex="-1">
@@ -61,7 +61,10 @@
     <template id="template-ingredient-item">
         <div class="ingredient-name"></div>
         <div class="ingredient-button ingredient-minus"></div>
-        <div class="ingredient-volume"></div>
+        <div class="ingredient-volume">
+            <input class="ingredient-volume-input" type="number" min="0" max="7.5" steps="0.01">
+            <p class="ingredient-volume-units">oz</p>
+        </div>
         <div class="ingredient-button ingredient-plus"></div>
         <div class="ingredient-port"></div>
         <div class="ingredient-abv"></div>
@@ -128,7 +131,7 @@
         <div id="status-button">Pour</div>
     </div>
 
-    <script src="main2.js?v=32"></script>
+    <script src="main2.js?v=34"></script>
 </body>
 
 </html>

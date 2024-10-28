@@ -2,10 +2,11 @@
     "$schema": "https://json.schemastore.org/web-manifest-combined.json",
     "name": "Drink Maker",
     "short_name": "Drink",
+    "id": "drinkmaker",
     "start_url": "index.html",
     "display": "standalone",
-    "background_color": "#006655",
-    "theme_color": "#006655",
+    "background_color": "#000000",
+    "theme_color": "#000000",
     "orientation": "portrait",
     "description": "Drink Maker",
     "icons": [{

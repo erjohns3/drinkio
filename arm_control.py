@@ -22,9 +22,9 @@ joints_curr = [0, 0]
 joints_desired = [0, 0]
 joints_vel = [0, 0]
 
-joints_limit = [0.4727, 6.2204]
-joints_min = [0.1*math.pi, 0.1*math.pi]
-joints_max = [1.9*math.pi, 1.9*math.pi]
+joints_limit = [0.4727, 6.2282]
+joints_min = [0.4727, 0.55]
+joints_max = [6.0, 6.2282]
 
 joint_enable_pins = [23, 5]
 joint_dir_pins = [24, 6]
@@ -45,7 +45,7 @@ joint_cal = [1600/(2*math.pi), 800/(2*math.pi)] # steps/radian
 
 max_acc = [0.5, 1]
 max_vel = [2, 2]
-cal_vel = [0.3, 0.3]
+cal_vel = [0.3, 0.4]
 for motor in range(2):
     max_vel[motor] *= joint_cal[motor]
     max_acc[motor] *= joint_cal[motor]
@@ -92,11 +92,11 @@ def save_positions():
         json.dump(joints_curr, f, indent=4)
 
 
-len_ab = 17
-len_bc = 11.25
-len_cd = 1
+len_ab = 16.875
+len_bc = 11.1875
+len_cd = 0.875
 len_bd = hypotenuse(len_bc, len_cd)
-angle_cbd = math.atan(len_cd / len_bc)
+angle_cbd = math.atan2(len_cd, len_bc)
 
 center_coord = [0,0]
 center_coord = get_coord(CENTER_SQUARE)
@@ -128,62 +128,92 @@ async def cal_joint(motor):
         pi.write(joint_pul_pins[motor], 1)
         await asyncio.sleep(delay * 0.5)
 
+    if joints_limit[motor] < math.pi:
+        pi.write(joint_dir_pins[motor], 0)
+    else:
+        pi.write(joint_dir_pins[motor], 1)
+
+    await asyncio.sleep(0.5)
+
+    while pi.read(joint_limit_pins[motor]) == 0:
+        pi.write(joint_pul_pins[motor], 0)
+        await asyncio.sleep(delay * 0.5)
+        pi.write(joint_pul_pins[motor], 1)
+        await asyncio.sleep(delay * 0.5)
+
+    vel = cal_vel[motor] * 0.1
+    delay = 1 / vel
+    joints_vel[motor] = vel
+
+    if joints_limit[motor] < math.pi:
+        pi.write(joint_dir_pins[motor], 1)
+    else:
+        pi.write(joint_dir_pins[motor], 0)
+
+    await asyncio.sleep(0.5)
+
+    while pi.read(joint_limit_pins[motor]) == 1:
+        pi.write(joint_pul_pins[motor], 0)
+        await asyncio.sleep(delay * 0.5)
+        pi.write(joint_pul_pins[motor], 1)
+        await asyncio.sleep(delay * 0.5)
+
     joints_curr[motor] = joints_limit[motor]
     print(f'cal: {motor}')
 
 
-async def move(pos):
+async def calibrate():
     global right_hand, calibrated
-
     await enable()
-
     if not calibrated:
         cal_shoulder = asyncio.create_task(cal_joint(0))
         cal_elbow = asyncio.create_task(cal_joint(1))
         await cal_shoulder
         await cal_elbow
+        save_positions()
         calibrated = True
 
-    save_positions()
+
+async def move(pos):
+    global right_hand
+
+    await calibrate()
 
     x = pos[0]
     y = pos[1]
 
-    if x == 0:
-        if y > 0:
-            angle_0ad = 0.5*math.pi
-        else:
-            angle_0ad = -0.5*math.pi
-    else:
-        angle_0ad = math.atan(y / x)
-
-    if x < 0:
-        angle_0ad += math.pi
+    angle_0ad = math.atan2(y, x)
 
     angle_0ad -= 0.25*math.pi
 
-    if angle_0ad < 0:
-        angle_0ad += 2*math.pi
-    elif angle_0ad >= 2*math.pi:
-        angle_0ad -= 2*math.pi
+    angle_0ad = angle_0ad % (2*math.pi)
 
     len_ad = hypotenuse(x, y)
-    angle_dab = cosine_angle(len_ad, len_ab, len_bd)
-    angle_abd = cosine_angle(len_ab, len_bd, len_ad)
+    try:
+        angle_dab = cosine_angle(len_ad, len_ab, len_bd)
+    except:
+        print(f'position {pos} not possible with right hand')
+        return
+    try:
+        angle_abd = cosine_angle(len_ab, len_bd, len_ad)
+    except:
+        print(f'position {pos} not possible with right hand')
+        return
 
     if right_hand:
         shoulder = angle_0ad - angle_dab
     else:
         shoulder = angle_0ad + angle_dab
 
-    if shoulder < joints_min[0] or shoulder > joints_max[0]:
-        right_hand = not right_hand
-        if right_hand:
-            shoulder = angle_0ad - angle_dab
-        else:
-            shoulder = angle_0ad + angle_dab
+    # if shoulder < joints_min[0] or shoulder > joints_max[0]:
+    #     right_hand = not right_hand
+    #     if right_hand:
+    #         shoulder = angle_0ad - angle_dab
+    #     else:
+    #         shoulder = angle_0ad + angle_dab
 
     if shoulder < joints_min[0] or shoulder > joints_max[0]:
+        print(f'position {pos} not possible with right hand')
         return
     
     if right_hand:
@@ -192,9 +222,12 @@ async def move(pos):
         elbow = angle_abd + angle_cbd
 
     if elbow < joints_min[1] or elbow > joints_max[1]:
+        print(f'position {pos} not possible with right hand')
         return
     
     print(f'shoulder: {shoulder}, elbow: {elbow}')
+
+    # return
 
     pi.wave_clear()
 
@@ -204,7 +237,7 @@ async def move(pos):
         joint_diff = joints_next[motor] - joints_curr[motor]
         step_diff = int(joint_diff * joint_cal[motor])
         joints_curr[motor] += step_diff / joint_cal[motor]
-        move_joint(0, step_diff)
+        await move_joint(motor, step_diff)
 
     wave = pi.wave_create()
     pi.wave_send_once(wave)
@@ -252,12 +285,12 @@ async def move_joint(motor, steps):
 
 async def move_square(square):
     pos = get_coord(square)
-    radius = (pos[0]*pos[0] + pos[1]*pos[1])**0.5
-    if radius < RAD_MIN:
-        mult = RAD_MIN / radius
-        pos[0] *= mult
-        pos[1] *= mult
-        print(f'WARNING: SQUARE TOO CLOSE - {radius}')
+    # radius = (pos[0]*pos[0] + pos[1]*pos[1])**0.5
+    # if radius < RAD_MIN:
+    #     mult = RAD_MIN / radius
+    #     pos[0] *= mult
+    #     pos[1] *= mult
+    #     print(f'WARNING: SQUARE TOO CLOSE - {radius}')
     await move(pos)
 
 
@@ -290,6 +323,7 @@ if __name__ == "__main__":
     parser.add_argument('--square')
     parser.add_argument('--shoulder', type=int)
     parser.add_argument('--elbow', type=int)
+    parser.add_argument('--calibrate', action='store_true')
     parser.add_argument('--disable', action='store_true')
     args = parser.parse_args()
 
@@ -310,24 +344,27 @@ if __name__ == "__main__":
         if args.disable:
             disable()
 
-        if args.shoulder != None:
+        elif args.calibrate:
+            await calibrate()
+
+        elif args.shoulder != None:
             await move_joint(0, args.shoulder)
             wave = pi.wave_create()
             pi.wave_send_once(wave)
             while pi.wave_tx_busy():
                 await asyncio.sleep(0.1)
 
-        if args.elbow != None:
+        elif args.elbow != None:
             await move_joint(1, args.elbow)
             wave = pi.wave_create()
             pi.wave_send_once(wave)
             while pi.wave_tx_busy():
                 await asyncio.sleep(0.1)
 
-        if args.square:
+        elif args.square:
             await move_square(args.square)
 
-        if args.coord:
+        elif args.coord:
             await move(args.coord)
 
 
