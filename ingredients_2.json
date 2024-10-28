@@ -120,7 +120,7 @@
         "input_carbonation": 0
     },
     "dirty water": {
-        "square": "E16",
+        "square": "K20",
         "empty": false,
         "abv": 0.0,
         "density": 1,
@@ -136,7 +136,7 @@
         "input_carbonation": 0
     },
     "dunk water": {
-        "square": "E16",
+        "square": "K20",
         "empty": false,
         "abv": 0.0,
         "density": 1,
@@ -312,7 +312,7 @@
         "input_carbonation": 0
     },
     "water": {
-        "square": "E16",
+        "square": "K20",
         "empty": false,
         "abv": 0.0,
         "density": 1,

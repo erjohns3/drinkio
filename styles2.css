@@ -188,7 +188,7 @@ drink-detail {
     background-color: var(--color-panel);
     border: none;
     font-size: 2.5vh;
-    border-bottom: solid 0.2vh hsl(0deg 0% 100% / 50%);
+    border-bottom: solid 1px hsl(0deg 0% 100% / 50%);
     border-radius: 1vh;
     text-align: center;
     padding: 0;
@@ -216,7 +216,7 @@ drink-detail {
     background-color: var(--color-panel);
     border: none;
     font-size: 2.5vh;
-    border-bottom: solid 0.2vh hsl(0deg 0% 100% / 50%);
+    border-bottom: solid 1px hsl(0deg 0% 100% / 50%);
     border-radius: 1vh;
     text-align: center;
     padding: 0;
@@ -390,20 +390,20 @@ theme-button:active {
 ingredient-item {
     display: block;
     position: relative;
-    height: 10svh;
-    margin: 1svh;
+    height: 20vmin;
 }
 
 .ingredient-name {
     position: absolute;
-    width: 38%;
-    height: 7vh;
-    top: 1.5vh;
-    left: 5%;
-    line-height: 2;
-    font-size: 2.5vh;
+    width: 39vmin;
+    height: 20vmin;
+    top: 0vmin;
+    left: 3vmin;
+    line-height: 15vmin;
+    font-size: 4.5vmin;
     white-space: nowrap;
     overflow: hidden;
+    z-index: 1;
     /* will-change: transform, opacity; */
 }
 
@@ -413,43 +413,58 @@ ingredient-item {
 
 .ingredient-port {
     position: absolute;
-    height: 1.5vh;
-    top: 6vh;
-    left: 8%;
-    line-height: 1;
-    font-size: 2vh;
+    top: 11vmin;
+    left: 8vmin;
+    font-size: 4vmin;
     color: hsla(0, 0%, 100%, 0.6);
 }
 
 .ingredient-abv {
     position: absolute;
-    height: 1.5vh;
-    top: 6.3vh;
-    left: 18%;
-    line-height: 1;
-    font-size: 1.5vh;
+    top: 11.6vmin;
+    left: 19vmin;
+    font-size: 3vmin;
     color: hsla(0, 0%, 100%, 0.6);
 }
 
 .ingredient-volume {
     position: absolute;
-    width: 20%;
-    height: 2.5vh;
-    top: 3.75vh;
-    left: 60%;
+    width: 20vmin;
+    height: 8vmin;
+    top: 6vmin;
+    left: 61vmin;
     line-height: 100%;
-    font-size: 2.5vh;
     text-align: center;
+    background-color: var(--color-panel);
+    border-bottom: solid 1px hsl(0deg 0% 100% / 50%);
+    border-radius: 2vmin;
+}
+
+.ingredient-volume-input {
+    width: 75%;
+    height: 100%;
+    font-size: 5vmin;
+    text-align: center;
+    border: none;
+    padding: 0;
+    margin: 0;
+    background-color: transparent;
+    font-family: 'Roboto', sans-serif;
+    display: inline-block;
+}
+
+.ingredient-volume-units {
+    font-size: 3vmin;
+    display: inline-block;
 }
 
 .ingredient-button {
     position: absolute;
-    top: 1vh;
-    width: 8vh;
-    height: 8vh;
-    line-height: 8vh;
-    font-size: 0vh;
-    border-radius: 1vh;
+    top: 3vmin;
+    width: 14vmin;
+    height: 14vmin;
+    line-height: 14vmin;
+    border-radius: 2vmin;
     text-align: center;
     box-shadow: hsla(0, 0%, 0%, 0.5) 0 0 1vh 0vh;
 }
@@ -460,23 +475,23 @@ ingredient-item {
 }
 
 .ingredient-plus {
-    right: 5%;
+    right: 3vmin;
     background-color: var(--color-pos);
 }
 
 .ingredient-plus:after {
     content: "\002B";
-    font-size: 6vh;
+    font-size: 6vmin;
 }
 
 .ingredient-minus {
-    right: 40%;
+    right: 41vmin;
     background-color: var(--color-neg);
 }
 
 .ingredient-minus:after {
     content: "\2212";
-    font-size: 6vh;
+    font-size: 10vmin;
 }
 
 .ingredient-empty {
@@ -520,7 +535,7 @@ ingredient-item {
     background-color: var(--color-panel);
     border: none;
     font-size: 2.5vh;
-    border-bottom: solid 0.2vh hsl(0deg 0% 100% / 50%);
+    border-bottom: solid 1px hsl(0deg 0% 100% / 50%);
     border-radius: 1vh;
     text-align: center;
     padding: 0;
@@ -566,7 +581,7 @@ drink-item {
     height: 10svh;
     border-radius: 1vh;
     margin: 1svh;
-    transition: opacity 200ms linear;
+    /* transition: opacity 200ms linear; */
 }
 
 #ingredients-page>drink-item {
@@ -617,7 +632,7 @@ drink-item > .drink-name {
     width: 70%;
     height: 6vh;
     background-color: var(--color-panel);
-    border-bottom: solid 0.2vh hsl(0deg 0% 100% / 50%);
+    border-bottom: solid 1px hsl(0deg 0% 100% / 50%);
     border-radius: 1vh;
     padding-left: 2vh;
 }

@@ -244,7 +244,7 @@ function socketInit() {
             userBAC.textContent = decimal(msg.bac, 3);
 
             userNameInput.value = msg.name;
-            userWeightInput.value = msg.weight;
+            userWeightInput.valueAsNumber = msg.weight;
 
             if(msg.admin && !admin){
                 admin = true;
@@ -346,10 +346,9 @@ class DrinkItem extends HTMLElement {
     expandDetail() {
         detailElems[this.page].name = this.name;
 
-        detailElems[this.page].alcoholSlider.value = 1;
-        detailElems[this.page].nonalcoholSlider.value = 1;
-        console.log(this.carbonation);
-        detailElems[this.page].carbonationSlider.value = Math.round(this.carbonation * 10) * 10;
+        detailElems[this.page].alcoholSlider.valueAsNumber = 1;
+        detailElems[this.page].nonalcoholSlider.valueAsNumber = 1;
+        detailElems[this.page].carbonationSlider.valueAsNumber = Math.round(this.carbonation * 10) * 10;
         detailElems[this.page].updateBody();
         detailElems[this.page].updateEmpty();
 
@@ -549,9 +548,9 @@ class DrinkDetail extends HTMLElement {
     }
 
     updateInfo() {
-        let alcoholMult = this.alcoholSlider.value;
-        let nonalcoholMult = this.nonalcoholSlider.value;
-        this.carbonation = this.carbonationSlider.value;
+        let alcoholMult = this.alcoholSlider.valueAsNumber;
+        let nonalcoholMult = this.nonalcoholSlider.valueAsNumber;
+        this.carbonation = this.carbonationSlider.valueAsNumber;
         let totalVolume = 0;
         let alcoholVolume = 0;
         this.same = true;
@@ -706,8 +705,9 @@ class IngredientItem extends HTMLElement {
         this.plus = this.querySelector(".ingredient-plus");
         this.minus = this.querySelector(".ingredient-minus");
 
-        this.volumeElem = this.querySelector(".ingredient-volume");
-        this.volumeElem.textContent = "";
+        this.volumeElem = this.querySelector(".ingredient-volume-input");
+        this.volumeElem.valueAsNumber = 0;
+        this.volumeElem.onblur = this.ingredientInput.bind(this);
 
         this.plus.onclick = this.ingredientPlus.bind(this);
         this.minus.onclick = this.ingredientMinus.bind(this);
@@ -776,27 +776,28 @@ class IngredientItem extends HTMLElement {
     }
 
     ingredientPlus() {
-        this.ingredientChange(Math.min(this.volume + 0.3, 12));
+        this.ingredientChange(Math.min(this.volume + 0.3, 7.5));
     }
 
     ingredientMinus() {
         this.ingredientChange(Math.max(this.volume - 0.3, 0));
     }
 
-    ingredientChange(volume) {
-        if (!ingredients[this.name].empty) {
-            this.volume = decimal(volume, 1);
-        } else {
-            this.volume = 0;
-        }
+    ingredientInput() {
+        this.ingredientChange(this.volumeElem.valueAsNumber);
+    }
 
+    ingredientChange(volume) {
+        if(Number.isNaN(volume)){
+            volume = 0;
+        }
+        this.volume = volume;
         if (this.volume == 0) {
-            this.volumeElem.textContent = "";
             delete drinkElems['__custom__'].ingredients[this.name];
         } else {
-            this.volumeElem.textContent = this.volume + " oz";
             drinkElems['__custom__'].ingredients[this.name] = this.volume;
         }
+        this.volumeElem.valueAsNumber = this.volume;
 
         drinkElems['__custom__'].updateEmpty();
         drinkElems['__custom__'].updateIngredients();
@@ -994,7 +995,7 @@ userUpdate.onclick = function () {
         uuid: uuid,
         type: "user",
         name: userNameInput.value,
-        weight: userWeightInput.value,
+        weight: userWeightInput.valueAsNumber,
         sex: userSex
     };
     socket.send(JSON.stringify(msg));
@@ -1223,3 +1224,12 @@ window.oncontextmenu = function(event) {
     // event.stopPropagation();
     // return false;
 };
+
+// window.addEventListener('beforeinstallprompt', function(event) {
+//     // Prevent the mini-infobar from appearing on mobile
+//     event.preventDefault();
+//     // Optionally, store the event for later use
+//     // window.deferredPrompt = event;
+//     // Update UI to notify the user they can install the PWA
+//     // Show your own custom install button if desired
+// });

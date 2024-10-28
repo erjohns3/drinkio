@@ -20,7 +20,7 @@ DIR_PIN = 27
 PULSE_PIN = 22
 
 MICRO_STEP = 16
-PRIME_VOLUME = 80
+PRIME_VOLUME = 120
 TIP_CLEAR = 400
 
 file = 'calibration_data.json'

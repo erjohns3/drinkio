@@ -1810,5 +1810,29 @@
         "drinks": [],
         "admin": true,
         "agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"
+    },
+    "9a4646c4-a2a9-b46e-6dec-6268bfd093": {
+        "name": "Eric Laptop",
+        "weight": 170.0,
+        "sex": "male",
+        "drinks": [],
+        "admin": true,
+        "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+    },
+    "6916e6f7-e21d-ee81-5547-6594bd87b8a0": {
+        "name": "Eric",
+        "weight": 170.0,
+        "sex": "male",
+        "drinks": [],
+        "admin": true,
+        "agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"
+    },
+    "7b66a776-4088-524-922f-f1b5e52318b9": {
+        "name": "",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": false,
+        "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
     }
 }

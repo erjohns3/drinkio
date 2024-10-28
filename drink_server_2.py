@@ -82,7 +82,7 @@ async def sleep_timer():
     while True:
         sleep_time += 1
         if sleep_time == 5:
-            straw.lift()
+            await straw.lift()
         if sleep_time == SLEEP_TIMEOUT:
             arm.disable()
             pump.disable()
@@ -410,7 +410,7 @@ async def pour_cycle(uuid, drink_name, recipe, carbonation):
     await pump.pump(pump.TIP_CLEAR, zero=True)
 
     # if carbonation > 0:
-    carbonator.catch()
+    await carbonator.catch()
 
     for ingredient in recipe:
         if await check_cancel(): return
@@ -463,8 +463,11 @@ async def pour_cycle(uuid, drink_name, recipe, carbonation):
 
 
     if carbonation > 0:
-        carbonator.carbonate(carbonation)
-    carbonator.open()
+        await carbonator.carbonate(carbonation * 0.01)
+    await carbonator.open()
+
+    clear_steps = pump.get_steps(carbonator.CLEAR_VOLUME, 1, 0)
+    await pump.pump(clear_steps, zero=True)
 
     if not dirty: return
     
@@ -479,7 +482,7 @@ async def pour_cycle(uuid, drink_name, recipe, carbonation):
     # cleaning inside and outside
     await arm.move_square(ingredients['dunk water']["square"])
 
-    carbonator.catch()
+    await carbonator.catch()
 
     await straw.dip()
 
@@ -491,7 +494,10 @@ async def pour_cycle(uuid, drink_name, recipe, carbonation):
     clear_steps = pump.get_steps(pump.PRIME_VOLUME, density, input_carbonation)
     await pump.pump(clear_steps, zero=True)
 
-    carbonator.open()
+    await carbonator.open()
+
+    clear_steps = pump.get_steps(carbonator.CLEAR_VOLUME, 1, 0)
+    await pump.pump(clear_steps, zero=True)
 
     save_order_safe()
 
@@ -529,18 +535,15 @@ PORT = 8080
 
 def http_server():
     this_file_directory = pathlib.Path(__file__).parent.resolve().absolute()
-    print(f'Serving from {this_file_directory}')
     # class CustomHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
     #     def translate_path(self, path):
-
     #         original_path_transformation = super().translate_path(path)
     #         print('path', path, 'original', original_path_transformation)
     #         return os.path.join(str(this_file_directory), original_path_transformation.lstrip("/"))
-    print('http server')
     # httpd = http.server.ThreadingHTTPServer(('', PORT), CustomHTTPRequestHandler)
     httpd = http.server.ThreadingHTTPServer(('', PORT), http.server.SimpleHTTPRequestHandler)
     httpd.socket = ssl.wrap_socket(httpd.socket, certfile='cert.pem', keyfile='key.pem', server_side=True)
-    print('serving')
+    print(f'Serving from {this_file_directory}')
     httpd.serve_forever()
 
 
@@ -681,15 +684,14 @@ async def init(websocket, path):
     #     return 
 
     connection_list.append({'socket': websocket, 'uuid': False, 'watching': False})
-    print("init - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
+    address = f'{websocket.remote_address[0]}:{websocket.remote_address[1]}'
+    print(f'websocket init - {address}', flush=True)
     
     while True:
         try:
             msg_string = await websocket.recv()
         except:
-
-
-            print("socket recv FAILED - " + websocket.remote_address[0] + " : " + str(websocket.remote_address[1]), flush=True)
+            print(f'websocket failed - {address}', flush=True)
             i=0
             while i < len(connection_list):
                 if connection_list[i]['socket'] == websocket:
@@ -849,7 +851,7 @@ async def init(websocket, path):
                         if full:
                             # tracking.DB.record_pour(msg['uuid'], msg['name'], msg['ingredients'])
                             add_drink(msg['uuid'], alcohol)
-                            asyncio.create_task(pour_cycle(msg['uuid'], msg['name'], msg['ingredients'], msg['carbonation']/100))
+                            asyncio.create_task(pour_cycle(msg['uuid'], msg['name'], msg['ingredients'], msg['carbonation']))
                             await send_user(websocket, msg['uuid'])
 
                 elif msg['type'] == "cancel":
