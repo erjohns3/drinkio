@@ -12,8 +12,7 @@ import adafruit_mprls
 
 pi = pigpio.pi()
 
-i2c = board.I2C()
-mpr = adafruit_mprls.MPRLS(i2c, psi_min=0, psi_max=25)
+
 
 ENABLE_PIN = 17
 DIR_PIN = 27
@@ -23,15 +22,22 @@ MICRO_STEP = 16
 PRIME_VOLUME = 120
 TIP_CLEAR = 400
 
+mpr = None
+def init():
+    global mpr
+    i2c = board.I2C()
+    mpr = adafruit_mprls.MPRLS(i2c, psi_min=0, psi_max=25)
+
+    pi.set_mode(ENABLE_PIN, pigpio.OUTPUT)
+    pi.set_mode(DIR_PIN, pigpio.OUTPUT)
+    pi.set_mode(PULSE_PIN, pigpio.OUTPUT)
+
+
 file = 'calibration_data.json'
 directory = str(pathlib.Path(__file__).parent.absolute())
 
 with open(path.join(directory, file), 'r') as f:
     calibration_data = json.loads(f.read())
-
-pi.set_mode(ENABLE_PIN, pigpio.OUTPUT)
-pi.set_mode(DIR_PIN, pigpio.OUTPUT)
-pi.set_mode(PULSE_PIN, pigpio.OUTPUT)
 
 offset = 0
 
@@ -232,7 +238,8 @@ if __name__ == "__main__":
 
     signal.signal(signal.SIGINT, signal_handler)
 
-
+    init()
+    
     async def start_async():
         if args.disable:
             disable()

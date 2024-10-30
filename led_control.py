@@ -13,13 +13,14 @@ BLUE_PIN = 18
 
 FREQ = 200
 
-pi.set_mode(RED_PIN, pigpio.OUTPUT)
-pi.set_mode(GREEN_PIN, pigpio.OUTPUT)
-pi.set_mode(BLUE_PIN, pigpio.OUTPUT)
+def init():
+    pi.set_mode(RED_PIN, pigpio.OUTPUT)
+    pi.set_mode(GREEN_PIN, pigpio.OUTPUT)
+    pi.set_mode(BLUE_PIN, pigpio.OUTPUT)
 
-pi.set_PWM_frequency(RED_PIN, FREQ)
-pi.set_PWM_frequency(GREEN_PIN, FREQ)
-pi.set_PWM_frequency(BLUE_PIN, FREQ)
+    pi.set_PWM_frequency(RED_PIN, FREQ)
+    pi.set_PWM_frequency(GREEN_PIN, FREQ)
+    pi.set_PWM_frequency(BLUE_PIN, FREQ)
 
 
 def set(rgb, mult=1):
@@ -46,6 +47,8 @@ if __name__ == "__main__":
         sys.exit(0)
 
     signal.signal(signal.SIGINT, signal_handler)
+
+    init()
 
     if len(sys.argv) == 4:
         set([int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])])

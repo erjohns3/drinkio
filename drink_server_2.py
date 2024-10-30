@@ -24,11 +24,25 @@ import led_control as led
 import ultrasonic_control as ultrasonic
 
 
-straw.disable()
-arm.disable()
-pump.disable()
-carbonator.disable()
-led.disable()
+parser = argparse.ArgumentParser()
+parser.add_argument('--testing', action='store_true', default=False)
+args = parser.parse_args()
+
+
+if not args.testing:
+    arm.init()
+    straw.init()
+    pump.init()
+    carbonator.init()
+    led.init()
+    ultrasonic.init()
+
+
+    straw.disable()
+    arm.disable()
+    pump.disable()
+    carbonator.disable()
+    led.disable()
 
 
 class State(Enum):
@@ -55,8 +69,6 @@ curr_order = {
     'drink': '',
     'ingredients': []
 }
-
-args = False
 
 pi = pigpio.pi()
 
@@ -543,7 +555,7 @@ def http_server():
     # httpd = http.server.ThreadingHTTPServer(('', PORT), CustomHTTPRequestHandler)
     httpd = http.server.ThreadingHTTPServer(('', PORT), http.server.SimpleHTTPRequestHandler)
     httpd.socket = ssl.wrap_socket(httpd.socket, certfile='cert.pem', keyfile='key.pem', server_side=True)
-    print(f'Serving from {this_file_directory}')
+    print(f'Serving from {this_file_directory}, locally would be https://localhost:8080/', flush=True)
     httpd.serve_forever()
 
 
@@ -757,8 +769,7 @@ async def init(websocket, path):
                         if watchers == 0:
                             await unwatched()
 
-            if not args.testing or websocket.remote_address[0] == "192.168.86.1" or users[msg['uuid']]['admin']:
-
+            if websocket.remote_address[0] == "192.168.86.1" or users[msg['uuid']]['admin']:
                 if msg['type'] == "user" and 'name' in msg and 'weight' in msg and 'sex' in msg:
 
                     users[msg['uuid']]['name'] = msg['name']
@@ -840,8 +851,7 @@ async def init(websocket, path):
                         if queue[0] == msg['uuid']:
                             ready_timer.cancel()
                             pour = True
-                    print(f'{pour=}')
-                    if pour:
+                    if pour and not args.testing:
                         full = True
                         alcohol = 0
                         for ingredient in msg['ingredients']:
@@ -859,10 +869,6 @@ async def init(websocket, path):
                         cancel_pour = True
                         await set_state(State.CANCELLING)
 
-
-parser = argparse.ArgumentParser()
-parser.add_argument('--testing', action='store_true', default=False)
-args = parser.parse_args()
 
 threading.Thread(target=http_server, daemon=True).start()
 

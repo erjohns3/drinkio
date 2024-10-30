@@ -13,15 +13,16 @@ LIMIT_PIN = 21
 
 FREQ = 20
 
-pi.set_mode(A_PIN, pigpio.OUTPUT)
-pi.set_mode(B_PIN, pigpio.OUTPUT)
-pi.set_PWM_frequency(A_PIN, FREQ)
-pi.set_PWM_frequency(B_PIN, FREQ)
-pi.write(A_PIN, 0)
-pi.write(B_PIN, 0)
+def init():
+    pi.set_mode(A_PIN, pigpio.OUTPUT)
+    pi.set_mode(B_PIN, pigpio.OUTPUT)
+    pi.set_PWM_frequency(A_PIN, FREQ)
+    pi.set_PWM_frequency(B_PIN, FREQ)
+    pi.write(A_PIN, 0)
+    pi.write(B_PIN, 0)
 
-pi.set_mode(LIMIT_PIN, pigpio.INPUT)
-pi.set_pull_up_down(LIMIT_PIN, pigpio.PUD_UP)
+    pi.set_mode(LIMIT_PIN, pigpio.INPUT)
+    pi.set_pull_up_down(LIMIT_PIN, pigpio.PUD_UP)
 
 
 async def lift():
@@ -85,6 +86,8 @@ if __name__ == "__main__":
 
     signal.signal(signal.SIGINT, signal_handler)
     
+    init()
+
     async def start_async():
         global start_time
         start_time = time.time()

@@ -22,6 +22,13 @@ def echo(pin, level, tick):
         else:
             cup = False
 
+def init():
+    pi.set_mode(ECHO_PIN, pigpio.INPUT)
+    pi.set_pull_up_down(ECHO_PIN, pigpio.PUD_OFF)
+    pi.callback(ECHO_PIN, pigpio.EITHER_EDGE, echo)
+
+    pi.set_mode(TRIGGER_PIN, pigpio.OUTPUT)
+    pi.write(TRIGGER_PIN, 0)
 
 trigger_start = 0
 cup = True
@@ -45,13 +52,6 @@ async def poll():
 
 
 
-pi.set_mode(ECHO_PIN, pigpio.INPUT)
-pi.set_pull_up_down(ECHO_PIN, pigpio.PUD_OFF)
-pi.callback(ECHO_PIN, pigpio.EITHER_EDGE, echo)
-
-pi.set_mode(TRIGGER_PIN, pigpio.OUTPUT)
-pi.write(TRIGGER_PIN, 0)
-
 
 if __name__ == "__main__":
     import signal
@@ -65,6 +65,8 @@ if __name__ == "__main__":
         sys.exit(0)
 
     signal.signal(signal.SIGINT, signal_handler)
+
+    init()
 
     async def start_async():
         await removal()
