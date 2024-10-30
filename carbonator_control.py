@@ -26,10 +26,12 @@ MAX_VOLUME = 200
 
 CLEAR_VOLUME = 50
 
-pi.set_mode(CO2_CLOSE_PIN, pigpio.OUTPUT)
-pi.set_mode(VENT_CLOSE_PIN, pigpio.OUTPUT)
-pi.set_mode(TOP_CLOSE_PIN, pigpio.OUTPUT)
-pi.set_mode(BOTTOM_CLOSE_PIN, pigpio.OUTPUT)
+
+def init():
+    pi.set_mode(CO2_CLOSE_PIN, pigpio.OUTPUT)
+    pi.set_mode(VENT_CLOSE_PIN, pigpio.OUTPUT)
+    pi.set_mode(TOP_CLOSE_PIN, pigpio.OUTPUT)
+    pi.set_mode(BOTTOM_CLOSE_PIN, pigpio.OUTPUT)
 
 
 async def catch():
@@ -119,6 +121,7 @@ if __name__ == "__main__":
 
     signal.signal(signal.SIGINT, signal_handler)
 
+    init()
 
     async def start_async():
         if args.pulse:
