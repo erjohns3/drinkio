@@ -34,12 +34,13 @@ joint_limit_pins = [19, 20]
 
 pi = pigpio.pi()
 
-for motor in range(2):
-    pi.set_mode(joint_enable_pins[motor], pigpio.OUTPUT)
-    pi.set_mode(joint_pul_pins[motor], pigpio.OUTPUT)
-    pi.set_mode(joint_dir_pins[motor], pigpio.OUTPUT)
-    pi.set_mode(joint_limit_pins[motor], pigpio.INPUT)
-    pi.set_pull_up_down(joint_limit_pins[motor], pigpio.PUD_UP)
+def init():
+    for motor in range(2):
+        pi.set_mode(joint_enable_pins[motor], pigpio.OUTPUT)
+        pi.set_mode(joint_pul_pins[motor], pigpio.OUTPUT)
+        pi.set_mode(joint_dir_pins[motor], pigpio.OUTPUT)
+        pi.set_mode(joint_limit_pins[motor], pigpio.INPUT)
+        pi.set_pull_up_down(joint_limit_pins[motor], pigpio.PUD_UP)
 
 joint_cal = [1600/(2*math.pi), 800/(2*math.pi)] # steps/radian
 
@@ -331,6 +332,8 @@ if __name__ == "__main__":
         print('Ctrl+C')
         disable()
         sys.exit(0)
+
+    init()
 
     signal.signal(signal.SIGINT, signal_handler)
     

@@ -1834,5 +1834,13 @@
         "drinks": [],
         "admin": false,
         "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+    },
+    "7ae4e0b1-82b6-c7ca-682b-e68f936d49b4": {
+        "name": "andrews main computer chrome",
+        "weight": 0,
+        "sex": "",
+        "drinks": [],
+        "admin": true,
+        "agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
     }
 }
