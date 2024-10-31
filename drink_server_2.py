@@ -86,7 +86,7 @@ async def sleep_timer():
         if sleep_time == SLEEP_TIMEOUT:
             arm.disable()
             pump.disable()
-            # clear_steps = pump.get_steps(pump.PRIME_VOLUME, 1, 0)
+            # clear_steps = pump.get_steps(pump.CLEAR_VOLUME, 1, 0)
             # await pump.pump(-clear_steps, frequency=50, zero=True)
             # sleep_time += 1
         await asyncio.sleep(60)
@@ -402,18 +402,20 @@ async def pour_cycle(uuid, drink_name, recipe, carbonation):
 
     await set_state(State.POURING)
 
-    await wake()
+    # await wake()
+    await arm.enable()
+    await pump.enable()
 
     await straw.lift()
 
     await pump.pump(-pump.TIP_CLEAR, zero=True)
     await pump.pump(pump.TIP_CLEAR, zero=True)
 
-    # if carbonation > 0:
-    await carbonator.catch()
+    if carbonation > 0:
+        await carbonator.catch()
 
     for ingredient in recipe:
-        if await check_cancel(): return
+        if await check_cancel(): break
 
         volume = pump.get_ml(recipe[ingredient])
         density = ingredients[ingredient]["density"]
@@ -452,7 +454,7 @@ async def pour_cycle(uuid, drink_name, recipe, carbonation):
         await arm.move_square(ingredients['water']["square"])
 
         if await check_cancel(): break
-        clear_steps = pump.get_steps(pump.PRIME_VOLUME, density, input_carbonation)
+        clear_steps = pump.get_steps(pump.CLEAR_VOLUME, density, input_carbonation)
         await pump.pump(clear_steps, zero=True)
 
         if await check_cancel(): break
@@ -463,14 +465,12 @@ async def pour_cycle(uuid, drink_name, recipe, carbonation):
 
 
     if carbonation > 0:
-        await carbonator.carbonate(carbonation * 0.01)
-    await carbonator.open()
+        if not await check_cancel():
+            await carbonator.carbonate(carbonation * 0.01)
+        await carbonator.open()
+        clear_steps = pump.get_steps(carbonator.CLEAR_VOLUME, 1, 0)
+        await pump.pump(clear_steps, zero=True)
 
-    clear_steps = pump.get_steps(carbonator.CLEAR_VOLUME, 1, 0)
-    await pump.pump(clear_steps, zero=True)
-
-    if not dirty: return
-    
     await set_state(State.FINISHED)
 
     await ultrasonic.removal()
@@ -479,25 +479,36 @@ async def pour_cycle(uuid, drink_name, recipe, carbonation):
     queue[0] = "cleaning"
     await set_state(State.CLEANING)
 
-    # cleaning inside and outside
-    await arm.move_square(ingredients['dunk water']["square"])
+    if dirty:
+        # cleaning inside and outside
+        await arm.move_square(ingredients['dunk water']["square"])
 
-    await carbonator.catch()
+        await straw.dip()
 
-    await straw.dip()
+        if carbonation > 0:
+            await carbonator.catch()
+            clean_steps = pump.get_steps(total_volume, 1, 0)
+            await pump.pump(clean_steps, zero=True)
+        else:
+            clean_steps = pump.get_steps(pump.CLEAN_VOLUME, 1, 0)
+            await pump.pump(clean_steps, zero=True)
 
-    clean_steps = pump.get_steps(carbonator.MAX_VOLUME, 1, 0)
-    await pump.pump(clean_steps, zero=True)
+        await straw.lift()
 
-    await straw.lift()
+        clear_steps = pump.get_steps(pump.CLEAR_VOLUME, density, input_carbonation)
+        await pump.pump(clear_steps, zero=True)
 
-    clear_steps = pump.get_steps(pump.PRIME_VOLUME, density, input_carbonation)
-    await pump.pump(clear_steps, zero=True)
+        if carbonation > 0:
+            await carbonator.open()
+            clear_steps = pump.get_steps(carbonator.CLEAR_VOLUME, 1, 0)
+            await pump.pump(clear_steps, zero=True)
 
-    await carbonator.open()
+    carbonator.disable()
 
-    clear_steps = pump.get_steps(carbonator.CLEAR_VOLUME, 1, 0)
-    await pump.pump(clear_steps, zero=True)
+    pump.disable()
+
+    await arm.stow()
+    arm.disable()
 
     save_order_safe()
 
@@ -509,13 +520,11 @@ async def check_cancel():
 
     if args.testing:
         if cancel_pour:
-            cancel_pour = False
             await asyncio.sleep(1)
             return True
         return False
 
     if cancel_pour:
-        cancel_pour = False
         await straw.lift()
         return True
     return False
@@ -874,7 +883,7 @@ async def start_async():
     ssl_context.load_cert_chain(certfile='cert.pem', keyfile='key.pem')
     start_server = await websockets.serve(init, "0.0.0.0", 8765, ssl=ssl_context)
     asyncio.create_task(light())
-    asyncio.create_task(sleep_timer())
+    # asyncio.create_task(sleep_timer())
     await start_server.wait_closed()
 
 asyncio.run(start_async())

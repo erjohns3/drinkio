@@ -65,7 +65,7 @@
     },
     "chartreuse": {
         "square": "A1",
-        "empty": true,
+        "empty": false,
         "abv": 0.55,
         "density": 1,
         "carbonation": 0,
@@ -145,7 +145,7 @@
     },
     "fireball": {
         "square": "D27",
-        "empty": false,
+        "empty": true,
         "abv": 0.33,
         "density": 1.023,
         "carbonation": 0,
@@ -161,7 +161,7 @@
     },
     "ginger beer": {
         "square": "A1",
-        "empty": true,
+        "empty": false,
         "abv": 0.05,
         "density": 1.066,
         "carbonation": 1,
@@ -185,7 +185,7 @@
     },
     "kahlua": {
         "square": "H5",
-        "empty": true,
+        "empty": false,
         "abv": 0.2,
         "density": 1,
         "carbonation": 0,
@@ -201,7 +201,7 @@
     },
     "lillet blanc": {
         "square": "A1",
-        "empty": true,
+        "empty": false,
         "abv": 0.17,
         "density": 1,
         "carbonation": 0,
@@ -217,7 +217,7 @@
     },
     "maraschino": {
         "square": "A1",
-        "empty": true,
+        "empty": false,
         "abv": 0.32,
         "density": 1,
         "carbonation": 0,
@@ -225,7 +225,7 @@
     },
     "mint syrup": {
         "square": "A1",
-        "empty": true,
+        "empty": false,
         "abv": 0.0,
         "density": 1.26,
         "carbonation": 0,

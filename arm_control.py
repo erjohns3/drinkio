@@ -174,6 +174,28 @@ async def calibrate():
         calibrated = True
 
 
+async def stow():
+    await move_angles(joints_limit)
+
+
+async def move_angles(joints_next):
+    pi.wave_clear()
+
+    for motor in range(2):
+        joint_diff = joints_next[motor] - joints_curr[motor]
+        step_diff = int(joint_diff * joint_cal[motor])
+        joints_curr[motor] += step_diff / joint_cal[motor]
+        await move_joint(motor, step_diff)
+
+    wave = pi.wave_create()
+    pi.wave_send_once(wave)
+
+    while pi.wave_tx_busy():
+        await asyncio.sleep(0.1)
+
+    save_positions()
+
+
 async def move(pos):
     global right_hand
 
@@ -227,25 +249,9 @@ async def move(pos):
     
     print(f'shoulder: {shoulder}, elbow: {elbow}')
 
-    # return
-
-    pi.wave_clear()
-
     joints_next = [shoulder, elbow]
 
-    for motor in range(2):
-        joint_diff = joints_next[motor] - joints_curr[motor]
-        step_diff = int(joint_diff * joint_cal[motor])
-        joints_curr[motor] += step_diff / joint_cal[motor]
-        await move_joint(motor, step_diff)
-
-    wave = pi.wave_create()
-    pi.wave_send_once(wave)
-
-    while pi.wave_tx_busy():
-        await asyncio.sleep(0.1)
-
-    save_positions()
+    await move_angles(joints_next)
 
 
 async def move_joint(motor, steps):
@@ -323,6 +329,7 @@ if __name__ == "__main__":
     parser.add_argument('--square')
     parser.add_argument('--shoulder', type=int)
     parser.add_argument('--elbow', type=int)
+    parser.add_argument('--stow', action='store_true')
     parser.add_argument('--calibrate', action='store_true')
     parser.add_argument('--disable', action='store_true')
     args = parser.parse_args()
@@ -343,6 +350,9 @@ if __name__ == "__main__":
 
         if args.disable:
             disable()
+
+        elif args.stow:
+            await stow()
 
         elif args.calibrate:
             await calibrate()

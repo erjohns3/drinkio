@@ -54,7 +54,13 @@ pi.write(TRIGGER_PIN, 0)
 
 
 if __name__ == "__main__":
+    import argparse
     import signal
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--poll', default=False, action='store_true')
+    parser.add_argument('--wait', default=False, action='store_true')
+    args = parser.parse_args()
 
     def stop():
         pi.stop()
@@ -67,7 +73,10 @@ if __name__ == "__main__":
     signal.signal(signal.SIGINT, signal_handler)
 
     async def start_async():
-        await removal()
+        if args.poll:
+            await poll()
+        elif args.wait:
+            await removal()
 
     asyncio.run(start_async())
     

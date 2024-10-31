@@ -20,8 +20,9 @@ DIR_PIN = 27
 PULSE_PIN = 22
 
 MICRO_STEP = 16
-PRIME_VOLUME = 120
+CLEAR_VOLUME = 120
 TIP_CLEAR = 400
+CLEAN_VOLUME = 20
 
 file = 'calibration_data.json'
 directory = str(pathlib.Path(__file__).parent.absolute())
@@ -112,10 +113,10 @@ def get_ml(oz):
     return oz * 29.5735
 
 
-async def wash(count):
-    for i in range(count):
-        clean_steps = get_steps(MAX_VOLUME, 1, 0)
-        await pump(clean_steps, zero=True)
+# async def wash(count):
+#     for i in range(count):
+#         clean_steps = get_steps(MAX_VOLUME, 1, 0)
+#         await pump(clean_steps, zero=True)
 
 
 async def pump(steps, frequency=1000, zero=False):
