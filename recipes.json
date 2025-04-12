@@ -167,7 +167,7 @@
     "Pina Colada": {
         "white rum": 2,
         "pineapple juice": 1,
-        "cocunut syrup": 1,
+        "coconut syrup": 1,
         "lime juice": 0.5
     },
     "Kamikaze": {
@@ -282,5 +282,12 @@
         "lime juice": 0.5,
         "triple sec": 0.5,
         "vodka": 1.4
+    },
+    "Pumpkin Spice": {
+        "pineapple juice": 1.2,
+        "fireball": 1.2
+    },
+    "Custom Drink": {
+        "coke": 7.5
     }
 }
