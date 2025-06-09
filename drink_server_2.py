@@ -601,8 +601,11 @@ def http_server():
     #         return os.path.join(str(this_file_directory), original_path_transformation.lstrip("/"))
     # httpd = http.server.ThreadingHTTPServer(('', PORT), CustomHTTPRequestHandler)
     httpd = http.server.ThreadingHTTPServer(('', PORT), http.server.SimpleHTTPRequestHandler)
-    httpd.socket = ssl.wrap_socket(httpd.socket, certfile='cert.pem', keyfile='key.pem', server_side=True)
-    print(f'Serving from {this_file_directory}')
+
+    httpd.socket = ssl_context.wrap_socket(httpd.socket, server_side=True)
+
+    # httpd.socket = ssl.wrap_socket(httpd.socket, certfile='cert.pem', keyfile='key.pem', server_side=True)
+    # print(f'Serving from {this_file_directory}')
     httpd.serve_forever()
 
 
@@ -924,14 +927,15 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--testing', action='store_true', default=False)
 args = parser.parse_args()
 
+ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+ssl_context.load_cert_chain(certfile='cert.pem', keyfile='key.pem')
+
 threading.Thread(target=http_server, daemon=True).start()
 
 loop = asyncio.new_event_loop()
 asyncio.set_event_loop(loop)
 
 async def start_async():
-    ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    ssl_context.load_cert_chain(certfile='cert.pem', keyfile='key.pem')
     start_server = await websockets.serve(init_websocket_client, "0.0.0.0", 8765, ssl=ssl_context)
     asyncio.create_task(light())
     asyncio.create_task(ultrasonic.poll(cup_placed, cup_removed))

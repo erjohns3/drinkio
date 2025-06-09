@@ -220,21 +220,19 @@ async def run():
     try:
         async with (
             client.aio.live.connect(model=MODEL, config=CONFIG) as client_session,
+            asyncio.TaskGroup() as tg,
         ):
             session = client_session
 
             in_queue = asyncio.Queue()
             out_queue = asyncio.Queue(maxsize=5)
 
-            send_task = asyncio.create_task(send_realtime())
-            listen_task = asyncio.create_task(listen_audio())
-            receive_task = asyncio.create_task(receive_audio())
-            play_task = asyncio.create_task(play_audio())
+            send_task = tg.create_task(send_realtime())
+            tg.create_task(listen_audio())
+            tg.create_task(receive_audio())
+            tg.create_task(play_audio())
 
             await send_task
-            await listen_task
-            await receive_task
-            await play_task
             raise asyncio.CancelledError("User requested exit")
 
     except asyncio.CancelledError:

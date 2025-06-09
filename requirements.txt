@@ -1,6 +1,12 @@
 # add deps here, then if things change run
 # pip install -r requirements.txt
+
 websockets
 pigpio
 watchdog
 sqlalchemy
+adafruit-blinka
+adafruit-circuitpython-mprls
+RPi.GPIO
+pyaudio
+google-genai
