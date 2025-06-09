@@ -1,14 +1,14 @@
 {
     "absinthe bitters": {
-        "square": "H5",
-        "empty": true,
+        "square": "D27",
+        "empty": false,
         "abv": 0.4,
         "density": 1,
         "carbonation": 0,
         "input_carbonation": 0
     },
     "agave syrup": {
-        "square": "G24",
+        "square": "D23",
         "empty": false,
         "abv": 0.0,
         "density": 1.26,
@@ -24,7 +24,7 @@
         "input_carbonation": 0
     },
     "angostura bitters": {
-        "square": "G27",
+        "square": "D25",
         "empty": false,
         "abv": 0.4,
         "density": 1,
@@ -32,7 +32,7 @@
         "input_carbonation": 0
     },
     "aperol": {
-        "square": "H5",
+        "square": "R5",
         "empty": false,
         "abv": 0.11,
         "density": 1,
@@ -48,7 +48,7 @@
         "input_carbonation": 0
     },
     "brandy": {
-        "square": "G21",
+        "square": "O5",
         "empty": false,
         "abv": 0.4,
         "density": 0.927,
@@ -56,7 +56,7 @@
         "input_carbonation": 0
     },
     "campari": {
-        "square": "P19",
+        "square": "R8",
         "empty": false,
         "abv": 0.24,
         "density": 1,
@@ -64,31 +64,31 @@
         "input_carbonation": 0
     },
     "chartreuse": {
-        "square": "A1",
+        "square": "O8",
         "empty": false,
         "abv": 0.55,
         "density": 1,
         "carbonation": 0,
         "input_carbonation": 0
     },
-    "cocunut syrup": {
-        "square": "A1",
-        "empty": true,
+    "coconut syrup": {
+        "square": "G25",
+        "empty": false,
         "abv": 0.0,
         "density": 1.26,
         "carbonation": 0,
         "input_carbonation": 0
     },
     "cointreau": {
-        "square": "A1",
-        "empty": true,
+        "square": "E5",
+        "empty": false,
         "abv": 0.4,
         "density": 1,
         "carbonation": 0,
         "input_carbonation": 0
     },
     "coke": {
-        "square": "K25",
+        "square": "K28",
         "empty": false,
         "abv": 0.0,
         "density": 1.066,
@@ -96,7 +96,7 @@
         "input_carbonation": 0
     },
     "cranberry juice": {
-        "square": "E2",
+        "square": "B5",
         "empty": false,
         "abv": 0.0,
         "density": 1.025,
@@ -112,7 +112,7 @@
         "input_carbonation": 0
     },
     "dark rum": {
-        "square": "E8",
+        "square": "K8",
         "empty": false,
         "abv": 0.4,
         "density": 0.927,
@@ -144,15 +144,15 @@
         "input_carbonation": 0
     },
     "fireball": {
-        "square": "D27",
-        "empty": true,
+        "square": "E2",
+        "empty": false,
         "abv": 0.33,
         "density": 1.023,
         "carbonation": 0,
         "input_carbonation": 0
     },
     "gin": {
-        "square": "K2",
+        "square": "H11",
         "empty": false,
         "abv": 0.4,
         "density": 0.927,
@@ -160,7 +160,7 @@
         "input_carbonation": 0
     },
     "ginger beer": {
-        "square": "A1",
+        "square": "K25",
         "empty": false,
         "abv": 0.05,
         "density": 1.066,
@@ -168,7 +168,7 @@
         "input_carbonation": 0
     },
     "gingerale": {
-        "square": "K28",
+        "square": "N25",
         "empty": false,
         "abv": 0.0,
         "density": 1.066,
@@ -176,7 +176,7 @@
         "input_carbonation": 0
     },
     "grenadine syrup": {
-        "square": "E11",
+        "square": "G23",
         "empty": false,
         "abv": 0,
         "density": 1.26,
@@ -184,7 +184,7 @@
         "input_carbonation": 0
     },
     "kahlua": {
-        "square": "H5",
+        "square": "E8",
         "empty": false,
         "abv": 0.2,
         "density": 1,
@@ -192,7 +192,7 @@
         "input_carbonation": 0
     },
     "lemon juice": {
-        "square": "D22",
+        "square": "D21",
         "empty": false,
         "abv": 0.0,
         "density": 1.015,
@@ -200,7 +200,7 @@
         "input_carbonation": 0
     },
     "lillet blanc": {
-        "square": "A1",
+        "square": "O11",
         "empty": false,
         "abv": 0.17,
         "density": 1,
@@ -208,7 +208,7 @@
         "input_carbonation": 0
     },
     "lime juice": {
-        "square": "B9",
+        "square": "D19",
         "empty": false,
         "abv": 0.0,
         "density": 1.015,
@@ -216,7 +216,7 @@
         "input_carbonation": 0
     },
     "maraschino": {
-        "square": "A1",
+        "square": "R2",
         "empty": false,
         "abv": 0.32,
         "density": 1,
@@ -224,7 +224,7 @@
         "input_carbonation": 0
     },
     "mint syrup": {
-        "square": "A1",
+        "square": "G21",
         "empty": false,
         "abv": 0.0,
         "density": 1.26,
@@ -232,7 +232,7 @@
         "input_carbonation": 0
     },
     "orange juice": {
-        "square": "B6",
+        "square": "E11",
         "empty": false,
         "abv": 0.0,
         "density": 1.025,
@@ -240,7 +240,7 @@
         "input_carbonation": 0
     },
     "peach schnapps": {
-        "square": "E5",
+        "square": "H8",
         "empty": false,
         "abv": 0.15,
         "density": 1.074,
@@ -248,7 +248,7 @@
         "input_carbonation": 0
     },
     "pineapple juice": {
-        "square": "B2",
+        "square": "B8",
         "empty": false,
         "abv": 0.0,
         "density": 1.015,
@@ -256,7 +256,7 @@
         "input_carbonation": 0
     },
     "seltzer water": {
-        "square": "E16",
+        "square": "K20",
         "empty": false,
         "abv": 0.0,
         "density": 1,
@@ -264,7 +264,7 @@
         "input_carbonation": 0
     },
     "simple syrup": {
-        "square": "C25",
+        "square": "G19",
         "empty": false,
         "abv": 0.0,
         "density": 1.26,
@@ -272,7 +272,7 @@
         "input_carbonation": 0
     },
     "sprite": {
-        "square": "K22",
+        "square": "N28",
         "empty": false,
         "abv": 0.0,
         "density": 1.066,
@@ -280,7 +280,7 @@
         "input_carbonation": 0
     },
     "sweet vermouth": {
-        "square": "P22",
+        "square": "O2",
         "empty": false,
         "abv": 0.17,
         "density": 1,
@@ -288,7 +288,7 @@
         "input_carbonation": 0
     },
     "tequila": {
-        "square": "H2",
+        "square": "K2",
         "empty": false,
         "abv": 0.4,
         "density": 0.927,
@@ -296,7 +296,7 @@
         "input_carbonation": 0
     },
     "triple sec": {
-        "square": "H10",
+        "square": "H5",
         "empty": false,
         "abv": 0.15,
         "density": 1.074,
@@ -304,7 +304,7 @@
         "input_carbonation": 0
     },
     "vodka": {
-        "square": "K5",
+        "square": "K11",
         "empty": false,
         "abv": 0.4,
         "density": 0.927,
@@ -320,7 +320,7 @@
         "input_carbonation": 0
     },
     "whiskey": {
-        "square": "K11",
+        "square": "H2",
         "empty": false,
         "abv": 0.4,
         "density": 0.904,
@@ -328,7 +328,7 @@
         "input_carbonation": 0
     },
     "white rum": {
-        "square": "K8",
+        "square": "K5",
         "empty": false,
         "abv": 0.4,
         "density": 0.927,

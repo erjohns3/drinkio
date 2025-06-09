@@ -1,8 +1,6 @@
-# drinkio
 
-systemd
-systemctl --user status drinkio.service
+# python packages
+pip install requirements.txt
 
-~/.config/systemd/user/drinkio.service
-/usr/lib/systemd/user/drinkio.service
-/etc/systemd/system/drinkio.service
+# systemd
+cp drinkio.service /etc/systemd/system/drinkio.service

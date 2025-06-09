@@ -6,8 +6,9 @@ After=network-online.target pigpiod.service
 Type=idle
 Restart=always
 RestartSec=10s
+User=pi
 WorkingDirectory=/home/pi/git/drinkio
-ExecStart=python3 /home/pi/git/drinkio/drink_server.py
+ExecStart=python3 /home/pi/git/drinkio/drink_server_2.py
 
 [Install]
 WantedBy=default.target

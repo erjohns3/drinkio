@@ -1,7 +1,11 @@
+import math
 import time
 import sys
 import asyncio
+from os import path
+import json
 
+import pathlib
 import pigpio
 
 
@@ -38,6 +42,22 @@ quad_event = None
 loop = None
 
 
+def save_positions():
+    with open(path.join(folder, 'straw_status.json'), 'w') as f:
+        json.dump(depth, f, indent=4)
+
+
+loc = pathlib.Path(__file__).parent.absolute()
+folder = str(loc)
+
+file = pathlib.Path('straw_status.json')
+if file.exists():
+    with open(path.join(folder, 'straw_status.json'), 'r') as f:
+        depth = json.loads(f.read())
+else:
+    save_positions()
+
+
 def quad_async(pin, level, tick):
     global quad_prev, quad_tick, quad_depth, depth, velocity
 
@@ -50,26 +70,20 @@ def quad_async(pin, level, tick):
         quad_prev = quad_curr
 
     tick_diff = pigpio.tickDiff(quad_tick, tick)
-
-    # if tick_diff >= 1000:
-    #     quad_tick = tick
-    #     velocity = 1000000 * (depth - quad_depth) / tick_diff
-    #     quad_depth = depth
-        # print(f'depth: {depth:.2}, velocity: {velocity:.2}')
-
+    
     if tick_diff >= 2500:
         quad_tick = tick
         velocity_curr = 1000000 * (depth - quad_depth) / tick_diff
         quad_depth = depth
         velocity = velocity_curr
         # velocity = (0.9 * velocity) + (0.1 * velocity_curr)
-        # print(f'depth: {depth:.2}, velocity: {velocity:.2} time: {tick_diff}')
+        # print(f'depth: {depth:.2f}, velocity: {velocity:.2f} time: {tick_diff}')
     quad_event.set()
+
 
 def quad(pin, level, tick):
     loop.call_soon_threadsafe(quad_async, pin, level, tick)
     
-
 
 pi.set_mode(LOWER_PIN, pigpio.OUTPUT)
 pi.set_mode(RAISE_PIN, pigpio.OUTPUT)
@@ -110,7 +124,9 @@ def set_effort(effort):
 async def set_depth(depth_target, velocity_max=1000):
     effort = 0
     start_tick = pi.get_current_tick()
-    while abs(depth_target - depth) >= QUAD_RESOLUTION * 2:
+    while True:
+        if abs(depth_target - depth) < QUAD_RESOLUTION * 2 or (velocity == 0 and effort == 100 and abs(depth_target - depth) < 1):
+            break
         velocity_target = (depth_target - depth) * 2.0
         velocity_target = max(-velocity_max, min(velocity_max, velocity_target))
         effort += (velocity_target - velocity) * 3.0
@@ -123,8 +139,8 @@ async def set_depth(depth_target, velocity_max=1000):
         # await asyncio.sleep(0.01)
         await quad_event.wait()
         quad_event.clear()
-    set_effort(0)
-
+    disable()
+    save_positions()
 
 
 async def lift():
@@ -132,7 +148,7 @@ async def lift():
 
 
 async def lower():
-    await set_depth(100)
+    await set_depth(17)
     
 
 def disable():
@@ -161,6 +177,7 @@ if __name__ == "__main__":
 
     def stop():
         disable()
+        save_positions()
         pi.stop()
 
     def signal_handler(sig, frame):

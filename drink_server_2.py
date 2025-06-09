@@ -1,15 +1,16 @@
 import threading
-import pigpio
+import os
 import time
 import sys
 import json
 import signal
-import pathlib
 import asyncio
+
 import websockets
+import pigpio
 import http.server
 import ssl
-import os
+import pathlib
 
 from enum import Enum
 import argparse
@@ -22,6 +23,7 @@ import pump_control as pump
 import carbonator_control as carbonator
 import led_control as led
 import ultrasonic_control as ultrasonic
+import voice
 
 
 straw.disable()
@@ -29,6 +31,53 @@ arm.disable()
 pump.disable()
 carbonator.disable()
 led.disable()
+
+
+async def voice_order(voice_name, voice_ingredients, voice_carbonation):
+    print(f"VOICE ORDER RECEIVED")
+    print(f"Drink Name: {voice_name}")
+    print(f"Ingredients: {voice_ingredients}")
+    print(f"Carbonation: {voice_carbonation}%")
+
+    pour = False
+    if state == State.UNWATCHED or state == State.STANDBY:
+        queue.append('voice')
+        pour = True
+
+    if pour:
+        full = True
+        alcohol = 0
+        for ingredient in voice_ingredients:
+            alcohol += voice_ingredients[ingredient] * ingredients[ingredient]['abv'] / DRINK_OZ
+            if 'empty' in ingredients[ingredient] and ingredients[ingredient]["empty"]:
+                full = False
+        if full:
+            add_drink('voice', alcohol)
+            asyncio.create_task(pour_cycle('voice', voice_name, voice_ingredients, voice_carbonation))
+            return f"Order confirmed: {voice_name} with {voice_ingredients}"
+        else:
+            await state_reset()
+            return f"Order failed: {voice_name} with {voice_ingredients}, I'm missing ingredients"
+    else:
+        return f"Order failed: {voice_name} with {voice_ingredients}, I'm busy with another customers drink, please wait"
+
+
+async def cup_placed():
+    global watchers
+    print('cup placed')
+    # voice.start(voice_order)
+    watchers += 1
+    if watchers == 1:
+        await watched()
+
+
+async def cup_removed():
+    global watchers
+    print('cup removed')
+    await voice.stop()
+    watchers -= 1
+    if watchers == 0:
+        await unwatched()
 
 
 class State(Enum):
@@ -432,7 +481,7 @@ async def pour_cycle(uuid, drink_name, recipe, carbonation):
         
         if await check_cancel(): break
         dirty = True
-        await straw.inject()
+        await straw.lower()
 
         if await check_cancel(): break
         steps = pump.get_steps(volume, density, input_carbonation)
@@ -444,9 +493,9 @@ async def pour_cycle(uuid, drink_name, recipe, carbonation):
         if pressure >= PRESSURE_EMPTY and volume >= 14.5:
             print(f"ingredient empty", flush=True)
             # send discord message to channel: 1158614956107894854
-            ingredients[ingredient]["empty"] = True
-            save_ingredients_safe()
-            await broadcast_config()
+            # ingredients[ingredient]["empty"] = True
+            # save_ingredients_safe()
+            # await broadcast_config()
  
         # cleaning outside
         # move over bucket first because of dripping when pumping
@@ -458,7 +507,7 @@ async def pour_cycle(uuid, drink_name, recipe, carbonation):
         await pump.pump(clear_steps, zero=True)
 
         if await check_cancel(): break
-        await straw.dip()
+        await straw.lower()
         await straw.lift()
         await pump.pump(-pump.TIP_CLEAR, zero=True)
         await pump.pump(pump.TIP_CLEAR, zero=True)
@@ -467,6 +516,7 @@ async def pour_cycle(uuid, drink_name, recipe, carbonation):
     if carbonation > 0:
         if not await check_cancel():
             await carbonator.carbonate(carbonation * 0.01)
+        await carbonator.vent()
         await carbonator.open()
         clear_steps = pump.get_steps(carbonator.CLEAR_VOLUME, 1, 0)
         await pump.pump(clear_steps, zero=True)
@@ -483,7 +533,7 @@ async def pour_cycle(uuid, drink_name, recipe, carbonation):
         # cleaning inside and outside
         await arm.move_square(ingredients['dunk water']["square"])
 
-        await straw.dip()
+        await straw.lower()
 
         if carbonation > 0:
             await carbonator.catch()
@@ -559,17 +609,17 @@ def http_server():
 #################################################
 
 state = State.UNWATCHED
-ready_duration = 20
+READY_DURATION = 20
 ready_timer = False
 ready_time = 0
 
 pour_time = 0
 pour_duration = 0
 
-async def ready_start():
+async def ready_start(duration = READY_DURATION):
     global ready_timer, ready_time
 
-    ready_timer = AsyncTimer(ready_duration, ready_end)
+    ready_timer = AsyncTimer(duration, ready_end)
     ready_time = time.time()
 
 
@@ -598,7 +648,7 @@ async def send_status(socket, uuid):
     }
     if state == State.QUEUED:
         message['progress'] = max(0, time.time() - ready_time)
-        message['total'] = ready_duration
+        message['total'] = READY_DURATION
     elif state == State.POURING or state == State.CLEANING:
         message['progress'] = max(0, time.time() - pour_time)
         message['total'] = pour_duration
@@ -680,7 +730,7 @@ async def unwatched():
 #################################################
 
 ONLY_WIFI_REQUESTS = True
-async def init(websocket, path):
+async def init_websocket_client(websocket, path=None): # Made path optional
     global state, queue, ready_timer, cancel_pour, ingredients, watchers
     
     # headers = websocket.request_headers
@@ -835,7 +885,6 @@ async def init(websocket, path):
                             break
 
                 elif msg['type'] == "pour" and 'name' in msg and 'ingredients' in msg:
-
                     pour = False
                     if state == State.UNWATCHED or state == State.STANDBY:
                         queue.append(msg['uuid'])
@@ -862,6 +911,8 @@ async def init(websocket, path):
                             add_drink(msg['uuid'], alcohol)
                             asyncio.create_task(pour_cycle(msg['uuid'], msg['name'], msg['ingredients'], msg['carbonation']))
                             await send_user(websocket, msg['uuid'])
+                        else:
+                            await state_reset()
 
                 elif msg['type'] == "cancel":
                     if state == State.POURING and queue[0] == msg['uuid']:
@@ -881,8 +932,9 @@ asyncio.set_event_loop(loop)
 async def start_async():
     ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ssl_context.load_cert_chain(certfile='cert.pem', keyfile='key.pem')
-    start_server = await websockets.serve(init, "0.0.0.0", 8765, ssl=ssl_context)
+    start_server = await websockets.serve(init_websocket_client, "0.0.0.0", 8765, ssl=ssl_context)
     asyncio.create_task(light())
+    asyncio.create_task(ultrasonic.poll(cup_placed, cup_removed))
     # asyncio.create_task(sleep_timer())
     await start_server.wait_closed()
 
