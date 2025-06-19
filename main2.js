@@ -323,11 +323,11 @@ class DrinkItem extends HTMLElement {
     }
 
     updateIngredients() {
-        let ingredientSummary = "";
         let volume = 0;
         let co2 = 0;
+        const ingredientSummary = Object.keys(this.ingredients).join(', ');
+
         for (let ingredient in this.ingredients) {
-            ingredientSummary += ingredient + ", "
             volume += this.ingredients[ingredient];
             co2 += ingredients[ingredient].carbonation * this.ingredients[ingredient];
         }
@@ -1190,7 +1190,53 @@ if (uuid == null) {
 var bigVH = 0;
 var background = document.getElementById('background');
 
-function paintBackground(){
+function paintBackground() {
+    if (document.hidden) {
+        return;
+    }
+
+    let offscreenCanvas = document.createElement('canvas');
+    offscreenCanvas.width = background.width;
+    offscreenCanvas.height = background.height;
+    let ctx = offscreenCanvas.getContext('2d');
+
+    let grd = ctx.createLinearGradient(0, 0, 0, background.height);
+    grd.addColorStop(0, "rgba(10, 10, 10, 0.5)");
+    grd.addColorStop(1, "rgba(0, 0, 0, 0.5)");
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, background.width, background.height);
+
+    let bokehCount = 200;
+    let points = [];
+    for(let i=0; i<bokehCount; i++){
+        let x = Math.random() * background.width;
+        let y = Math.random() * background.height;
+        let radius = Math.random() * 40 + 10;
+        let color = themes[theme].bokeh[Math.floor(Math.random()*themes[theme].bokeh.length)];
+        points.push({x, y, radius, color});
+    }
+
+    for (let i = 0; i < points.length; i++) {
+        let {x, y, radius, color} = points[i];
+        let grd = ctx.createRadialGradient(x, y, 0, x, y, radius);
+        grd.addColorStop(0, `hsla(${color[0]}, ${color[1]}%, ${color[2]}%, 0.5)`);
+        grd.addColorStop(1, `hsla(${color[0]}, ${color[1]}%, ${color[2]}%, 0)`);
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    let visibleCtx = background.getContext('2d');
+    visibleCtx.clearRect(0, 0, background.width, background.height);
+    visibleCtx.drawImage(offscreenCanvas, 0, 0);
+}
+
+function animateBackground() {
+    if (document.hidden) {
+        return;
+    }
+
     let context = background.getContext("2d", { alpha: false });
     let ratio = window.devicePixelRatio;
     let width = window.innerWidth * ratio;
@@ -1200,7 +1246,6 @@ function paintBackground(){
 
     let size = height * 0.25;
     let bokehCount = 200;
-
     for(let i=0; i<bokehCount; i++){
         let x = (Math.random() * (width + (size*2))) - size;
         let y = (Math.random() * (height + (size*2))) - size;

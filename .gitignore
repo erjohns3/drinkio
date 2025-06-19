@@ -7,5 +7,6 @@ secrets/
 temp
 cert.pem
 key.pem
-
+fullchain.pem
+privkey.pem
 venv/

@@ -12,6 +12,7 @@ import http.server
 import ssl
 import pathlib
 
+
 from enum import Enum
 import argparse
 import math
@@ -23,7 +24,7 @@ import pump_control as pump
 import carbonator_control as carbonator
 import led_control as led
 import ultrasonic_control as ultrasonic
-import voice
+# import voice
 
 
 straw.disable()
@@ -74,7 +75,7 @@ async def cup_placed():
 async def cup_removed():
     global watchers
     print('cup removed')
-    await voice.stop()
+    # await voice.stop()
     watchers -= 1
     if watchers == 0:
         await unwatched()
@@ -735,15 +736,6 @@ async def unwatched():
 ONLY_WIFI_REQUESTS = True
 async def init_websocket_client(websocket, path=None): # Made path optional
     global state, queue, ready_timer, cancel_pour, ingredients, watchers
-    
-    # headers = websocket.request_headers
-    # for key, value in headers.items():
-    #     print(f'    {key:<25} - {value}')
-
-    # origin = headers.get('Origin', '')
-    # if ONLY_WIFI_REQUESTS and websocket.remote_address[0] == '192.168.86.1':
-    #     print(f'ONLY_WIFI_REQUESTS is enabled and websocket IP comes from NAT, not serving')
-    #     return 
 
     connection_list.append({'socket': websocket, 'uuid': False, 'watching': False})
     address = f'{websocket.remote_address[0]}:{websocket.remote_address[1]}'
@@ -928,15 +920,33 @@ parser.add_argument('--testing', action='store_true', default=False)
 args = parser.parse_args()
 
 ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-ssl_context.load_cert_chain(certfile='cert.pem', keyfile='key.pem')
+ssl_context.load_cert_chain(certfile='fullchain.pem', keyfile='privkey.pem')
 
 threading.Thread(target=http_server, daemon=True).start()
 
 loop = asyncio.new_event_loop()
 asyncio.set_event_loop(loop)
 
+async def health_check(path, request_headers):
+    print("Health Check Called!")  # To confirm it's reached
+    print(f"Path: {path}")
+    # request_headers is a websockets.datastructures.Headers object
+    print(f"Full Headers: {request_headers}") 
+    # origin_header = request_headers.get("Origin")
+    # print(f"!!!!!!!! Received Origin in health_check: {origin_header} !!!!!!!!!!") # Make this prominent
+
+    # For this debugging step, always allow the connection if health_check is reached
+    return None
+
 async def start_async():
-    start_server = await websockets.serve(init_websocket_client, "0.0.0.0", 8765, ssl=ssl_context)
+    start_server = await websockets.serve(
+        init_websocket_client, 
+        "0.0.0.0", 
+        8765, 
+        ssl=ssl_context,
+        # origins=None,
+        # process_request=health_check # Add this for debugging
+    )
     asyncio.create_task(light())
     asyncio.create_task(ultrasonic.poll(cup_placed, cup_removed))
     # asyncio.create_task(sleep_timer())
