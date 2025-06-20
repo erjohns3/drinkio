@@ -148,7 +148,7 @@ async def lift():
 
 
 async def lower():
-    await set_depth(17)
+    await set_depth(16.8)
     
 
 def disable():

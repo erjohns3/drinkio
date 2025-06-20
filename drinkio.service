@@ -8,7 +8,7 @@ Restart=always
 RestartSec=10s
 User=pi
 WorkingDirectory=/home/pi/git/drinkio
-ExecStart=python3 /home/pi/git/drinkio/drink_server_2.py
+ExecStart=/home/pi/git/drinkio/venv/bin/python /home/pi/git/drinkio/drink_server_2.py
 
 [Install]
 WantedBy=default.target

@@ -123,7 +123,7 @@ save_ingredients = False
 save_users = False
 save_order = False
 
-SLEEP_TIMEOUT = 90
+SLEEP_TIMEOUT = 5
 sleep_time = SLEEP_TIMEOUT
 
 
@@ -452,7 +452,7 @@ async def pour_cycle(uuid, drink_name, recipe, carbonation):
 
     await set_state(State.POURING)
 
-    # await wake()
+    await wake()
     await arm.enable()
     await pump.enable()
 
@@ -559,7 +559,7 @@ async def pour_cycle(uuid, drink_name, recipe, carbonation):
     pump.disable()
 
     await arm.stow()
-    arm.disable()
+    # arm.disable()
 
     save_order_safe()
 
@@ -949,7 +949,7 @@ async def start_async():
     )
     asyncio.create_task(light())
     asyncio.create_task(ultrasonic.poll(cup_placed, cup_removed))
-    # asyncio.create_task(sleep_timer())
+    asyncio.create_task(sleep_timer())
     await start_server.wait_closed()
 
 asyncio.run(start_async())

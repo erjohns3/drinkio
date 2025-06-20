@@ -1191,33 +1191,21 @@ var bigVH = 0;
 var background = document.getElementById('background');
 
 function paintBackground() {
-    if (document.hidden) {
-        return;
-    }
+    const ratio = window.devicePixelRatio || 1;
+    background.width = window.innerWidth * ratio;
+    background.height = window.innerHeight * ratio;
 
     let offscreenCanvas = document.createElement('canvas');
     offscreenCanvas.width = background.width;
     offscreenCanvas.height = background.height;
     let ctx = offscreenCanvas.getContext('2d');
 
-    let grd = ctx.createLinearGradient(0, 0, 0, background.height);
-    grd.addColorStop(0, "rgba(10, 10, 10, 0.5)");
-    grd.addColorStop(1, "rgba(0, 0, 0, 0.5)");
-    ctx.fillStyle = grd;
-    ctx.fillRect(0, 0, background.width, background.height);
-
-    let bokehCount = 200;
-    let points = [];
+    let bokehCount = 75;
     for(let i=0; i<bokehCount; i++){
         let x = Math.random() * background.width;
         let y = Math.random() * background.height;
-        let radius = Math.random() * 40 + 10;
+        let radius = background.height * 0.25;
         let color = themes[theme].bokeh[Math.floor(Math.random()*themes[theme].bokeh.length)];
-        points.push({x, y, radius, color});
-    }
-
-    for (let i = 0; i < points.length; i++) {
-        let {x, y, radius, color} = points[i];
         let grd = ctx.createRadialGradient(x, y, 0, x, y, radius);
         grd.addColorStop(0, `hsla(${color[0]}, ${color[1]}%, ${color[2]}%, 0.5)`);
         grd.addColorStop(1, `hsla(${color[0]}, ${color[1]}%, ${color[2]}%, 0)`);
@@ -1232,36 +1220,11 @@ function paintBackground() {
     visibleCtx.drawImage(offscreenCanvas, 0, 0);
 }
 
-function animateBackground() {
-    if (document.hidden) {
-        return;
-    }
-
-    let context = background.getContext("2d", { alpha: false });
-    let ratio = window.devicePixelRatio;
-    let width = window.innerWidth * ratio;
-    let height = window.innerHeight * ratio;
-    background.width = width;
-    background.height = height;
-
-    let size = height * 0.25;
-    let bokehCount = 200;
-    for(let i=0; i<bokehCount; i++){
-        let x = (Math.random() * (width + (size*2))) - size;
-        let y = (Math.random() * (height + (size*2))) - size;
-        let color = themes[theme].bokeh[Math.floor(Math.random()*themes[theme].bokeh.length)];
-        let gradient = context.createRadialGradient(x, y, 0, x, y, size);
-        gradient.addColorStop(0, `hsla(${color[0]}, ${color[1]}%, ${color[2]}%, 0.5)`);
-        gradient.addColorStop(1, `hsla(${color[0]}, ${color[1]}%, ${color[2]}%, 0)`);
-        context.fillStyle = gradient;
-        context.fillRect(0, 0, width, height);
-    }
-}
-
 window.onload = (event) => {
     setTheme(theme, false);
     socketInit();
     bigVH = background.clientHeight * 0.01;
+    // window.addEventListener('resize', paintBackground);
 };
 
 window.oncontextmenu = function(event) {

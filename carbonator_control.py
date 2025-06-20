@@ -32,6 +32,12 @@ pi.set_mode(TOP_CLOSE_PIN, pigpio.OUTPUT)
 pi.set_mode(BOTTOM_CLOSE_PIN, pigpio.OUTPUT)
 # pi.set_mode(PUMP_PIN, pigpio.OUTPUT)
 
+async def full():
+    await catch()
+    await carbonate(amount = 0.5)
+    await vent()
+    await open()
+
 
 async def catch():
     print('carbonator close bottom')
@@ -50,35 +56,22 @@ async def seal():
 
 
 async def carbonate(amount = 1):
-    print('carbonator close top')
-    pi.write(TOP_CLOSE_PIN, 1)
-    print('carbonator close vent')
-    pi.write(VENT_CLOSE_PIN, 1)
-    await asyncio.sleep(BALL_VALVE_TIME)
+    await seal()
     print('carbonator open CO2')
     pi.write(CO2_CLOSE_PIN, 0)
-    # await asyncio.sleep(PRESSURIZE_TIME)
-    # print('carbonator start pump')
-    # pi.write(PUMP_PIN, 0)
     await asyncio.sleep(PUMP_TIME * amount)
-    # print('carbonator stop pump')
-    # pi.write(PUMP_PIN, 1)
     print('carbonator close CO2')
     pi.write(CO2_CLOSE_PIN, 1)
     await asyncio.sleep(0.5)
-    # print('carbonator open vent')
-    # pi.write(VENT_CLOSE_PIN, 0)
-    # await asyncio.sleep(VENT_TIME)
 
 
 async def vent():
-    # pi.write(PUMP_PIN, 1)
     pi.write(CO2_CLOSE_PIN, 1)
     await asyncio.sleep(0.1)
     print('carbonator open vent')
     pi.write(VENT_CLOSE_PIN, 0)
     await asyncio.sleep(VENT_TIME)
-    # pi.write(VENT_CLOSE_PIN, 1)
+
 
 async def open():
     print('carbonator open bottom')
@@ -93,7 +86,6 @@ async def open():
 
 
 def disable():
-    # pi.write(PUMP_PIN, 1)
     pi.write(CO2_CLOSE_PIN, 1)
     pi.write(VENT_CLOSE_PIN, 1)
     pi.write(TOP_CLOSE_PIN, 0)
@@ -113,6 +105,7 @@ if __name__ == "__main__":
     parser.add_argument('--carbonate', type=float)
     parser.add_argument('--vent', default=False, action='store_true')
     parser.add_argument('--open', default=False, action='store_true')
+    parser.add_argument('--full', default=False, action='store_true')
     args = parser.parse_args()
 
     def signal_handler(sig, frame):
@@ -147,5 +140,7 @@ if __name__ == "__main__":
             await vent()
         if args.open:
             await open()
+        if args.full:
+            await full()
 
     asyncio.run(start_async())
