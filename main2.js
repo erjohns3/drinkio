@@ -1044,6 +1044,21 @@ const themes = {
             [330, 100, 25],
         ]
     },
+    "sunset": {
+        css: {
+            "--color-background": "hsl(170, 100%, 0%)",
+            "--color-panel": "hsl(0, 0%, 100%, 10%)",
+            "--color-pos": "hsl(40, 100%, 40%)",
+            "--color-neg": "hsl(0, 100%, 40%)",
+            "--color-a": "hsl(330, 100%, 40%)",
+            "--color-b": "hsl(0, 100%, 40%)",
+            "--color-c": "hsl(20, 100%, 40%)",
+        },
+        bokeh:[
+            [330, 100, 35],
+            [40, 100, 35],
+        ]
+    },
     fog: {
         css: {
             "--color-background": "hsl(0, 0%, 0%)",

@@ -215,12 +215,13 @@ if __name__ == "__main__":
 
         if args.depth:
             while True:
-                depth = input('depth: ')
-                if depth == '':
+                print(depth)
+                depth_target = input('depth: ')
+                if depth_target == '':
                     set_effort(0)
                 else:
-                    depth = float(depth)
-                    await set_depth(depth)
+                    depth_target = float(depth_target)
+                    await set_depth(depth_target)
 
 
         stop()
