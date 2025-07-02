@@ -24,8 +24,7 @@ import pump_control as pump
 import carbonator_control as carbonator
 import led_control as led
 import ultrasonic_control as ultrasonic
-# import voice
-
+import voice
 
 straw.disable()
 arm.disable()
@@ -33,6 +32,7 @@ pump.disable()
 carbonator.disable()
 led.disable()
 
+straw.reset()
 
 async def voice_order(voice_name, voice_ingredients, voice_carbonation):
     print(f"VOICE ORDER RECEIVED")
@@ -49,6 +49,9 @@ async def voice_order(voice_name, voice_ingredients, voice_carbonation):
         full = True
         alcohol = 0
         for ingredient in voice_ingredients:
+            if ingredient not in ingredients:
+                full = False
+                break
             alcohol += voice_ingredients[ingredient] * ingredients[ingredient]['abv'] / DRINK_OZ
             if 'empty' in ingredients[ingredient] and ingredients[ingredient]["empty"]:
                 full = False
@@ -66,7 +69,7 @@ async def voice_order(voice_name, voice_ingredients, voice_carbonation):
 async def cup_placed():
     global watchers
     print('cup placed')
-    # voice.start(voice_order)
+    voice.start(voice_order)
     watchers += 1
     if watchers == 1:
         await watched()
@@ -75,7 +78,7 @@ async def cup_placed():
 async def cup_removed():
     global watchers
     print('cup removed')
-    # await voice.stop()
+    await voice.stop()
     watchers -= 1
     if watchers == 0:
         await unwatched()
@@ -131,9 +134,10 @@ async def sleep_timer():
     global sleep_time
     while True:
         sleep_time += 1
-        if sleep_time == 5:
-            await straw.lift()
+        # if sleep_time == 5:
+        #     await straw.lift()
         if sleep_time == SLEEP_TIMEOUT:
+            print('sleep timeout')
             arm.disable()
             pump.disable()
             # clear_steps = pump.get_steps(pump.CLEAR_VOLUME, 1, 0)
@@ -508,7 +512,7 @@ async def pour_cycle(uuid, drink_name, recipe, carbonation):
         await pump.pump(clear_steps, zero=True)
 
         if await check_cancel(): break
-        await straw.lower()
+        await straw.drop()
         await straw.lift()
         await pump.pump(-pump.TIP_CLEAR, zero=True)
         await pump.pump(pump.TIP_CLEAR, zero=True)
@@ -534,7 +538,7 @@ async def pour_cycle(uuid, drink_name, recipe, carbonation):
         # cleaning inside and outside
         await arm.move_square(ingredients['dunk water']["square"])
 
-        await straw.lower()
+        await straw.drop()
 
         if carbonation > 0:
             await carbonator.catch()
@@ -898,6 +902,9 @@ async def init_websocket_client(websocket, path=None): # Made path optional
                         full = True
                         alcohol = 0
                         for ingredient in msg['ingredients']:
+                            if ingredient not in ingredients:
+                                full = False
+                                break
                             alcohol += msg['ingredients'][ingredient] * ingredients[ingredient]['abv'] / DRINK_OZ
                             if 'empty' in ingredients[ingredient] and ingredients[ingredient]["empty"]:
                                 full = False
@@ -927,25 +934,13 @@ threading.Thread(target=http_server, daemon=True).start()
 loop = asyncio.new_event_loop()
 asyncio.set_event_loop(loop)
 
-async def health_check(path, request_headers):
-    print("Health Check Called!")  # To confirm it's reached
-    print(f"Path: {path}")
-    # request_headers is a websockets.datastructures.Headers object
-    print(f"Full Headers: {request_headers}") 
-    # origin_header = request_headers.get("Origin")
-    # print(f"!!!!!!!! Received Origin in health_check: {origin_header} !!!!!!!!!!") # Make this prominent
-
-    # For this debugging step, always allow the connection if health_check is reached
-    return None
-
 async def start_async():
+    print(f'main loop: {loop}')
     start_server = await websockets.serve(
         init_websocket_client, 
         "0.0.0.0", 
         8765, 
-        ssl=ssl_context,
-        # origins=None,
-        # process_request=health_check # Add this for debugging
+        ssl=ssl_context
     )
     asyncio.create_task(light())
     asyncio.create_task(ultrasonic.poll(cup_placed, cup_removed))

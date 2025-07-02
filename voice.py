@@ -8,6 +8,7 @@ import pyaudio
 from google import genai
 from google.genai import types
 
+
 FORMAT = pyaudio.paInt16
 CHANNELS = 1
 SEND_SAMPLE_RATE = 16000
@@ -50,7 +51,7 @@ tools = [
         function_declarations=[
             types.FunctionDeclaration(
                 name="drink_order",
-                description="This function should be called whenever a customer orders a drink",
+                description="This function makes a drink for the customer",
                 parameters=genai.types.Schema(
                     type = genai.types.Type.OBJECT,
                     properties = {
@@ -95,7 +96,7 @@ CONFIG = types.LiveConnectConfig(
 
             {recipes_text}
 
-            When a customer orders a drink, use the exact recipe from this list by default. Quickly and concisely ask for an order confirmation without mentioning the recipe to make sure you heard it correctly. When a customer confirms the order, call the drink_order function and . Only say the recipe if the customer asks for it. You don't need to ask if they want the standard version, just use the standard recipe by default. If they ask for modifications or specify different amounts, you can adjust accordingly. The recipes include carbonation levels and all necessary ingredients. """)],
+            When a customer orders a drink, use the exact recipe from this list by default. Quickly and concisely ask for an order confirmation without mentioning the recipe to make sure you heard it correctly. When a customer confirms the order call the "drink_order" function. Only say the recipe if the customer asks for it. You don't need to ask if they want the standard version, just use the standard recipe by default. If they ask for modifications or specify different amounts you can adjust accordingly. The recipes include carbonation levels and all necessary ingredients. """)],
         role="user"
     ),
 )
@@ -140,11 +141,8 @@ async def receive_audio():
             async for response in turn:
                 if data := response.data:
                     in_queue.put_nowait(data)
-                    continue
-                if text := response.text:
-                    print(text, end="")
-                    continue
-                        # Handle function calls from the AI model - check for various function call attributes
+
+                # Handle function calls from the AI model - check for various function call attributes
                 function_call = None
                 if hasattr(response, 'tool_call') and response.tool_call:
                     function_call = response.tool_call
@@ -152,9 +150,8 @@ async def receive_audio():
                     function_call = response.function_call
                 elif hasattr(response, 'tool_calls') and response.tool_calls:
                     function_call = response.tool_calls[0] if response.tool_calls else None
-                elif hasattr(response, 'executable_code') and response.executable_code:
-                    # Try to extract function call from executable code
-                    continue
+                # elif hasattr(response, 'executable_code') and response.executable_code:
+                #     print('executable code: ')
                 
                 if function_call:
                     if hasattr(function_call, 'function_calls'):
@@ -200,6 +197,9 @@ async def receive_audio():
 
         while not in_queue.empty():
             in_queue.get_nowait()
+
+        if usage_metadata := response.usage_metadata:
+            print(f"Token Usage: {usage_metadata}")
         
 
 async def play_audio():
@@ -267,7 +267,7 @@ if __name__ == "__main__":
     signal.signal(signal.SIGINT, signal_handler)
 
     def callback(name=None, ingredients=None, carbonation=0):
-        print(f"\n🍹 DRINK ORDER RECEIVED 🍹")
+        print(f"\nDRINK ORDER RECEIVED")
         print(f"Drink Name: {name}")
         print(f"Ingredients: {ingredients}")
         print(f"Carbonation: {carbonation}%")

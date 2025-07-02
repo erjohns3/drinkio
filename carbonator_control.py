@@ -56,6 +56,7 @@ async def seal():
 
 
 async def carbonate(amount = 1):
+    amount = min(max(amount, 0.01), 1)
     await seal()
     print('carbonator open CO2')
     pi.write(CO2_CLOSE_PIN, 0)
