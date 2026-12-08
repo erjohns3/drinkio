@@ -14,3 +14,8 @@ venv/
 # TLS keys/certs - never commit
 localhost.pem
 *.pem
+
+# Local runtime data - never commit
+saved_cookies/
+downloaded_files/
+latest_logs/
