@@ -10,3 +10,7 @@ key.pem
 fullchain.pem
 privkey.pem
 venv/
+
+# TLS keys/certs - never commit
+localhost.pem
+*.pem
